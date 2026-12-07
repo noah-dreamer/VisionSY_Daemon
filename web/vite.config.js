@@ -29,6 +29,17 @@ export default defineConfig({
         }),
         react(),
     ],
+    // resources/js/intranet-probe.js 由 Blade 模板通过 Vite::asset() 直接以
+    // ES module 方式命名导入（import { probeIntranet } from ...）。Vite 普通
+    // 应用构建默认把 Rollup 的 preserveEntrySignatures 设为 false，没有其他
+    // 入口引用时会摇掉这些导出，浏览器随即报
+    // "does not provide an export named 'probeIntranet'"。
+    // 保留入口自身的导出签名，确保该文件作为独立入口仍可被命名导入。
+    build: {
+        rollupOptions: {
+            preserveEntrySignatures: 'strict',
+        },
+    },
     // PlayCaptcha 上游组件以绝对路径请求 /playcaptcha.svg 与 /toys/*.png。
     // 生产环境由 Laravel 直接从 public/ 提供；开发环境（npm run dev）下
     // 这些静态资源位于 Laravel 进程的 :8000（public/），所以把 Vite dev

@@ -67,14 +67,14 @@ class EnsureAdminCommand extends Command
             $stream = method_exists($this->input, 'getStream') ? $this->input->getStream() : null;
             $line = fgets($stream ?? STDIN, 1024);
             $plainPassword = $line === false ? '' : rtrim($line, "\r\n");
-
-            if (mb_strlen($plainPassword) < 8 || strlen($plainPassword) > 72) {
-                $this->error('管理员密码至少需要 8 个字符，UTF-8 长度不能超过 72 字节。');
-
-                return self::FAILURE;
-            }
         } else {
             $plainPassword = (string) ($this->option('password') ?: Str::password(20, symbols: false));
+        }
+
+        if (mb_strlen($plainPassword) < 8 || strlen($plainPassword) > 72) {
+            $this->error('管理员密码至少需要 8 个字符，UTF-8 长度不能超过 72 字节。');
+
+            return self::FAILURE;
         }
 
         $user = User::updateOrCreate(

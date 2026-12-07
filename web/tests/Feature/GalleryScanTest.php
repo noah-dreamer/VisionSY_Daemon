@@ -7,6 +7,7 @@ use App\Enums\UserRole;
 use App\Models\User;
 use App\Services\Media\PathResolverService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class GalleryScanTest extends TestCase
@@ -315,6 +316,83 @@ class GalleryScanTest extends TestCase
             'Recreated file should be active');
         $this->assertEquals(MediaStatus::Active, $resource2->index_status,
             'Unchanged file should remain active');
+    }
+
+    public function test_readable_empty_replacement_fails_closed_and_preserves_records(): void
+    {
+        [$source, $admin] = $this->createTestSourceAndGallery();
+
+        $galleryService = app(\App\Services\Media\GalleryService::class);
+        $galleryService->discoverGalleries($source);
+
+        $gallery = \App\Models\MediaGallery::where('relative_path', '2024-Test-Gallery')->first();
+        $this->assertNotNull($gallery);
+
+        $scanner = app(\App\Services\Media\MediaScannerService::class);
+        $scanner->scanGallery($gallery);
+
+        $snapshot = fn (): array => \App\Models\MediaResource::where('gallery_id', $gallery->id)
+            ->orderBy('relative_path')
+            ->get(['relative_path', 'source_identity', 'index_status', 'missing_at', 'derivative_status'])
+            ->toArray();
+
+        $before = $snapshot();
+        $this->assertCount(2, $before);
+        $this->assertSame(2, $gallery->fresh()->media_count);
+
+        // 模拟外部挂载卸载后遗留的可读空底目录：原目录改名，同路径重建空目录。
+        $backupPath = $this->testRoot.'/2024-Test-Gallery-backup';
+        rename($gallery->fullPath(), $backupPath);
+        mkdir($gallery->fullPath(), 0775, true);
+
+        Queue::fake();
+
+        try {
+            $scanner->scanGallery($gallery);
+            $this->fail('既往有索引记录却枚举为空时，扫描必须 fail closed。');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString('未枚举到任何可索引文件', $e->getMessage());
+            $this->assertStringContainsString('未标记缺失', $e->getMessage());
+        }
+
+        Queue::assertNothingPushed();
+        $this->assertSame('failed', $gallery->fresh()->scan_status);
+        $this->assertSame(2, $gallery->fresh()->media_count);
+        $this->assertSame($before, $snapshot(), '失败扫描不得改动既有资源记录。');
+        $this->assertSame(0, \App\Models\MediaResource::where('gallery_id', $gallery->id)
+            ->where('index_status', MediaStatus::Missing->value)->count());
+
+        // 恢复真实目录后重新扫描：成功且不产生重复记录。
+        rmdir($gallery->fullPath());
+        rename($backupPath, $gallery->fullPath());
+
+        $result = $scanner->scanGallery($gallery);
+
+        $this->assertSame(0, $result['indexed']);
+        $this->assertSame(2, \App\Models\MediaResource::where('gallery_id', $gallery->id)->count());
+        $this->assertSame(2, \App\Models\MediaResource::where('gallery_id', $gallery->id)
+            ->where('index_status', MediaStatus::Active->value)->count());
+        $this->assertSame(2, $gallery->fresh()->media_count);
+    }
+
+    public function test_initially_empty_gallery_scan_succeeds(): void
+    {
+        [$source] = $this->createTestSourceAndGallery();
+
+        mkdir($this->testRoot.'/Empty-Gallery', 0775, true);
+
+        $galleryService = app(\App\Services\Media\GalleryService::class);
+        $galleryService->discoverGalleries($source);
+
+        $gallery = \App\Models\MediaGallery::where('relative_path', 'Empty-Gallery')->first();
+        $this->assertNotNull($gallery);
+
+        $result = app(\App\Services\Media\MediaScannerService::class)->scanGallery($gallery);
+
+        $this->assertSame(0, $result['indexed']);
+        $this->assertSame(0, $result['missing']);
+        $this->assertSame(0, $gallery->fresh()->media_count);
+        $this->assertSame('completed', $gallery->fresh()->scan_status);
     }
 
     public function test_readonly_source_cannot_create_gallery_directory(): void

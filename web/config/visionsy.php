@@ -123,6 +123,9 @@ return [
     // ---------------- 邮箱验证码（注册后 6 位数字验证码） ----------------
     'intranet_probe_url' => env('INTRANET_PROBE_URL', 'http://127.0.0.1:8099'),
 
+    // LAN-only 探针与后端共享的证明签名密钥；长度不足 32 时不签发挑战。
+    'intranet_probe_secret' => env('INTRANET_PROBE_SECRET', ''),
+
     'email_code' => [
         'ttl_seconds' => (int) env('EMAIL_CODE_TTL_SECONDS', 600),
         'resend_cooldown_seconds' => (int) env('EMAIL_CODE_RESEND_COOLDOWN', 60),

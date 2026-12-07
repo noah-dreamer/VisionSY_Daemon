@@ -34,7 +34,7 @@
 
             <div class="card overflow-hidden">
                 {{-- 预览区 --}}
-                <div class="relative flex items-center justify-center bg-ink-950/95 p-4 sm:p-6" data-nav-tone="dark">
+                <div class="relative flex flex-col items-center justify-center gap-4 bg-ink-950/95 p-4 sm:p-6" data-nav-tone="dark">
                     @if ($canPreview && $resource->has_preview)
                         <img src="{{ route('media.preview', $resource) }}" alt="{{ $resource->title }}"
                              class="max-h-[70vh] w-auto max-w-full rounded-xl shadow-lift">
@@ -42,12 +42,46 @@
                         <div class="flex flex-col items-center gap-4 py-6">
                             <img src="{{ route('media.thumb', $resource) }}" alt="{{ $resource->title }}"
                                  class="max-h-[40vh] w-auto max-w-full rounded-xl opacity-90 shadow-lift">
-                            <p class="text-sm text-white/60">登录后可查看高清带水印预览。</p>
+                            @guest
+                                <p class="text-sm text-white/60">登录后可查看高清带水印预览。</p>
+                            @else
+                                @if (! $canPreview)
+                                    <p class="text-sm text-white/60">当前账号无高清预览权限，请联系管理员。</p>
+                                @else
+                                    <p class="text-sm text-white/60">暂时没有可用高清预览，请稍后刷新。</p>
+                                @endif
+                            @endguest
                         </div>
                     @else
                         <div class="flex flex-col items-center gap-3 py-16 text-white/50">
                             <svg class="h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"/></svg>
-                            <p class="text-sm">该类型素材暂无网页预览（.{{ $resource->original_ext }}）</p>
+                            @if (in_array($resource->type?->value, ['image', 'video'], true))
+                                <p class="text-sm">暂时没有可用预览。</p>
+                            @else
+                                <p class="text-sm">该类型素材暂无网页预览（.{{ $resource->original_ext }}）</p>
+                            @endif
+                        </div>
+                    @endif
+
+                    {{-- 派生文件状态：只补充说明，不遮挡已有可用预览。 --}}
+                    @if (in_array($resource->derivative_status, ['pending', 'processing'], true))
+                        <div role="status" class="w-full max-w-2xl rounded-xl border border-white/10 bg-white/[0.06] px-4 py-2.5 text-center text-xs text-white/70">
+                            预览正在生成，请稍后刷新。
+                        </div>
+                    @elseif ($resource->derivative_status === 'failed')
+                        <div role="status" class="w-full max-w-2xl rounded-xl border border-red-300/20 bg-red-500/10 px-4 py-3 text-center">
+                            <p class="text-sm font-medium text-white">预览生成失败</p>
+                            <p class="mt-1 text-xs text-white/70">请联系管理员处理。</p>
+                            @if ($canManage)
+                                @if ($resource->derivative_error)
+                                    <p class="mt-2 break-all rounded-lg bg-black/20 px-3 py-2 text-left font-mono text-[11px] leading-relaxed text-white/60">{{ $resource->derivative_error }}</p>
+                                @endif
+                                <p class="mt-1 text-xs text-white/60">可在独立管理控制台使用“重建预览”。</p>
+                            @endif
+                        </div>
+                    @elseif ($resource->derivative_status === 'partial')
+                        <div role="status" class="w-full max-w-2xl rounded-xl border border-white/10 bg-white/[0.06] px-4 py-2.5 text-center text-xs text-white/70">
+                            部分预览尚未生成。
                         </div>
                     @endif
                 </div>
@@ -89,7 +123,11 @@
                                 @endif
                                 @if (! $canDownloadOriginal && ! $canDownloadWatermarked)
                                     <div class="alert-warning max-w-xs">
-                                        <span class="text-xs">账号待激活或无下载权限。请在校园网环境登录一次完成激活。</span>
+                                        @if (auth()->user()->isActive())
+                                            <span class="text-xs">当前账号无下载权限，请联系管理员。</span>
+                                        @else
+                                            <span class="text-xs">账号尚未激活，请前往<a href="{{ route('dashboard') }}" class="mx-1 font-medium underline decoration-amber-400/70 underline-offset-2 hover:text-amber-950">账户面板</a>完成激活验证。</span>
+                                        @endif
                                     </div>
                                 @endif
                             @else

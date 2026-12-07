@@ -46,7 +46,7 @@ class PasswordResetController extends Controller
         $request->validate([
             'token' => ['required'],
             'email' => ['required', 'email'],
-            'password' => ['required', 'confirmed', PasswordRule::min(8)],
+            'password' => ['bail', 'required', 'string', 'confirmed', PasswordRule::min(8), function ($attribute, $value, $fail) { if (strlen($value) > 72) { $fail('密码的 UTF-8 长度不能超过 72 字节。'); } }],
         ], [], ['email' => '邮箱', 'password' => '密码']);
 
         $status = Password::reset(

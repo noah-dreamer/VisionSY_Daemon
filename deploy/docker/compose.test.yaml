@@ -1,0 +1,11 @@
+# Optional Daemon integration-test override for ../compose.yaml.
+name: visionsy-split-test
+services:
+  daemon:
+    build:
+      args:
+        INSTALL_COMPOSER_DEV: "1"
+    ports: !override
+      - "${DAEMON_BIND_IP:-0.0.0.0}:${DAEMON_PORT:-18080}:80"
+    environment:
+      SESSION_COOKIE: visionsy_split_test_session

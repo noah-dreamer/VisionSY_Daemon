@@ -32,7 +32,7 @@ class LoginController extends Controller
         $captcha = app(\App\Services\Captcha\PlayCaptchaService::class);
         if ($captcha->enabled() && ! $captcha->consumePass($request->input('captcha_token'))) {
             throw ValidationException::withMessages([
-                'captcha' => '请先完成滑块拼图人机验证。',
+                'captcha' => '请先完成人机验证后再登录。',
             ]);
         }
 

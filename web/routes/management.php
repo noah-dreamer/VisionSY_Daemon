@@ -5,8 +5,8 @@ use App\Http\Controllers\Management\OperationsController as Operations;
 use Illuminate\Support\Facades\Route;
 
 // Signed, short-lived thumbnail URLs allow browser → daemon traffic without disclosing an API key.
-Route::get('/management/v1/thumbnails/{resource}', [Library::class, 'thumbnail'])->middleware(['signed', 'throttle:120,1'])->name('management.thumbnail');
-Route::prefix('management/v1')->middleware(['management_api', 'throttle:300,1'])->group(function () {
+Route::get('/management/v1/thumbnails/{resource}', [Library::class, 'thumbnail'])->middleware(['signed', 'throttle:120,1,management-thumbnail'])->name('management.thumbnail');
+Route::prefix('management/v1')->middleware(['management_api', 'throttle:300,1,management-api'])->group(function () {
     Route::get('/mail', [\App\Http\Controllers\Management\MailController::class, 'show']);
     Route::put('/mail', [\App\Http\Controllers\Management\MailController::class, 'update']);
     Route::post('/mail/test', [\App\Http\Controllers\Management\MailController::class, 'test']);

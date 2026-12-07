@@ -1,0 +1,23 @@
+# Optional LAN-only reachability service. Use with compose.yaml and a private .env.
+services:
+  intranet-probe:
+    build: ./intranet-probe
+    image: visionsy-intranet-probe:${PROBE_IMAGE_TAG:-local}
+    environment:
+      INTRANET_PROBE_SECRET: ${INTRANET_PROBE_SECRET:?Configure an independent shared probe key}
+      PROBE_ALLOWED_ORIGINS: ${APP_URL:?Configure the media website origin}
+    ports:
+      - '${INTRANET_PROBE_BIND_IP:-127.0.0.1}:${INTRANET_PROBE_PORT:-8099}:8099'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    restart: unless-stopped
+    networks: [probe_lan]
+    healthcheck:
+      test: ['CMD', 'node', '-e', 'fetch("http://127.0.0.1:8099/").then(r=>process.exit(r.status===204?0:1)).catch(()=>process.exit(1))']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+networks:
+  probe_lan:
+    driver: bridge

@@ -31,13 +31,13 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [LoginController::class, 'store']);
 
     Route::get('/captcha/challenge', [CaptchaController::class, 'challenge'])
-        ->middleware('throttle:30,1')->name('captcha.challenge');
+        ->middleware('throttle:30,1,captcha')->name('captcha.challenge');
     Route::post('/captcha/verify', [CaptchaController::class, 'verify'])
-        ->middleware('throttle:30,1')->name('captcha.verify');
+        ->middleware('throttle:30,1,captcha')->name('captcha.verify');
 
     Route::get('/forgot-password', [PasswordResetController::class, 'request'])->name('password.request');
     Route::post('/forgot-password', [PasswordResetController::class, 'email'])
-        ->middleware('throttle:6,1')->name('password.email');
+        ->middleware('throttle:6,1,password-reset-email')->name('password.email');
     Route::get('/reset-password/{token}', [PasswordResetController::class, 'reset'])->name('password.reset');
     Route::post('/reset-password', [PasswordResetController::class, 'update'])->name('password.update');
 });
@@ -48,9 +48,9 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/email/verify', [EmailVerificationController::class, 'notice'])->name('verification.notice');
     Route::post('/email/verify-code', [EmailVerificationController::class, 'verifyCode'])
-        ->middleware('throttle:10,1')->name('verification.verify-code');
+        ->middleware('throttle:10,1,email-verification-submit')->name('verification.verify-code');
     Route::post('/email/verification-notification', [EmailVerificationController::class, 'send'])
-        ->middleware('throttle:6,1')->name('verification.send');
+        ->middleware('throttle:6,1,email-verification-resend')->name('verification.send');
 
     Route::get('/dashboard', [DashboardController::class, 'show'])->name('dashboard');
     Route::post('/dashboard/recheck-activation', [DashboardController::class, 'recheckActivation'])
@@ -80,7 +80,7 @@ Route::prefix('media')->name('media.')->group(function () {
     Route::middleware('auth')->group(function () {
         Route::get('/upload', [MediaUploadController::class, 'create'])->name('create');
         Route::post('/upload', [MediaUploadController::class, 'store'])
-            ->middleware('throttle:30,1')->name('store');
+            ->middleware('throttle:30,1,media-upload')->name('store');
 
         Route::get('/{resource}/preview', [MediaFileController::class, 'preview'])->name('preview');
         Route::get('/{resource}/download/original', [MediaFileController::class, 'downloadOriginal'])->name('download.original');

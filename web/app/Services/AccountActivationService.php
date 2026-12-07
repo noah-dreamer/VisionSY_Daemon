@@ -9,26 +9,27 @@ use Illuminate\Http\Request;
 
 /**
  * 校园网激活：pending_activation 用户在校园网环境登录/检测后激活为 active + normal_user。
- * 校园网判断由前端完成（fetch 探测内网容器），后端仅根据传入的 isCampus 标志决定是否激活。
+ * 校园网可达性由 LAN-only 探针签发的证明验证，不依赖来源 IP / CIDR。
  */
 class AccountActivationService
 {
     public function __construct(
         private TrustedProxyIpResolver $ipResolver,
         private AuditLogger $audit,
+        private IntranetProofService $intranetProof,
     ) {
     }
 
     /**
-     * 在前端完成内网探测后调用。返回 true 表示本次完成了激活。
+     * 校验探针证明并完成激活。返回 true 表示本次完成了激活。
      */
-    public function attemptActivation(User $user, Request $request, bool $isCampus): bool
+    public function attemptActivation(User $user, Request $request, string $proof): bool
     {
         if ($user->status !== UserStatus::PendingActivation) {
             return false;
         }
 
-        if (! $isCampus) {
+        if (! $this->intranetProof->verify($request, $proof)) {
             return false;
         }
 

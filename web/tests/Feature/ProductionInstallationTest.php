@@ -79,6 +79,17 @@ class ProductionInstallationTest extends TestCase
         $this->assertDatabaseCount('users', 0);
     }
 
+    public function test_password_option_rejects_short_and_long_utf8_values_without_creating_an_account(): void
+    {
+        foreach (['short', str_repeat('汉', 30)] as $password) {
+            $input = new ArrayInput(['email' => 'option@example.test', '--password' => $password, '--json' => true]);
+            $output = new BufferedOutput;
+            $this->assertSame(1, Artisan::all()['visionsy:ensure-admin']->run($input, $output));
+            $this->assertStringContainsString('UTF-8 长度不能超过 72 字节', $output->fetch());
+            $this->assertDatabaseCount('users', 0);
+        }
+    }
+
     public function test_production_defaults_create_no_demo_data_and_preserve_custom_permissions(): void
     {
         $this->seed(ProductionSeeder::class);

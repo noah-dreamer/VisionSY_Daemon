@@ -197,7 +197,7 @@ class MediaIdentityAndMissingTest extends TestCase
 
     /* ---------------- Missing ---------------- */
 
-    public function test_empty_gallery_scan_marks_existing_resources_missing(): void
+    public function test_whole_empty_gallery_scan_is_aborted_and_preserves_resources(): void
     {
         $source = $this->createSource();
         $gallery = $this->createGallery($source, 'G');
@@ -208,17 +208,28 @@ class MediaIdentityAndMissingTest extends TestCase
         $scanner->scanGallery($gallery);
         $this->assertSame(2, MediaResource::where('gallery_id', $gallery->id)
             ->where('index_status', MediaStatus::Active->value)->count());
+        $this->assertSame(2, $gallery->fresh()->media_count);
 
-        // 清空图库（成功扫描空图库）
+        // 清空图库：可读的空目录既可能是真实清空，也可能是挂载丢失，必须 fail closed。
         @unlink($this->testRoot.'/G/a.txt');
         @unlink($this->testRoot.'/G/b.txt');
 
-        $result = $scanner->scanGallery($gallery);
+        try {
+            $scanner->scanGallery($gallery);
+            $this->fail('整库为空且存在既往索引记录时扫描应中止并抛出异常。');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString('图库扫描中止', $e->getMessage());
+            $this->assertStringContainsString('未枚举到任何可索引文件', $e->getMessage());
+        }
 
-        $this->assertSame(2, $result['missing']);
+        // 中止不得标记缺失、不得清空记录或计数，图库状态标记 failed。
         $this->assertSame(2, MediaResource::where('gallery_id', $gallery->id)
+            ->where('index_status', MediaStatus::Active->value)->count());
+        $this->assertSame(0, MediaResource::where('gallery_id', $gallery->id)
             ->where('index_status', MediaStatus::Missing->value)->count());
-        $this->assertSame(0, $gallery->fresh()->media_count);
+        $gallery->refresh();
+        $this->assertSame(2, $gallery->media_count);
+        $this->assertSame('failed', $gallery->scan_status);
     }
 
     public function test_inaccessible_gallery_does_not_mark_missing(): void
@@ -256,19 +267,23 @@ class MediaIdentityAndMissingTest extends TestCase
         $source = $this->createSource();
         $gallery = $this->createGallery($source, 'G');
         $abs = $this->putFile($gallery, 'a.txt');
+        // 保留一个稳定文件，使目录非空，不触发整库 fail-closed 中止。
+        $this->putFile($gallery, 'b.txt');
 
         $scanner = app(MediaScannerService::class);
         $scanner->scanGallery($gallery);
 
         @unlink($abs);
         $scanner->scanGallery($gallery);
-        $this->assertTrue(MediaResource::where('gallery_id', $gallery->id)->first()->isMissing());
+        $this->assertTrue(MediaResource::where('gallery_id', $gallery->id)
+            ->where('relative_path', 'a.txt')->first()->isMissing());
 
         // 文件恢复
         file_put_contents($abs, 'data');
         $scanner->scanGallery($gallery);
 
-        $resource = MediaResource::where('gallery_id', $gallery->id)->first();
+        $resource = MediaResource::where('gallery_id', $gallery->id)
+            ->where('relative_path', 'a.txt')->first();
         $this->assertFalse($resource->isMissing());
         $this->assertEquals(MediaStatus::Active, $resource->index_status);
         $this->assertNull($resource->missing_at);

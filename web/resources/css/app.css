@@ -1060,7 +1060,7 @@ html.js [data-reveal].is-revealed {
 
 /* ---------- 人机验证弹窗 ---------- */
 .captcha-modal-overlay {
-    @apply fixed inset-0 z-[100] flex items-center justify-center;
+    @apply fixed inset-0 z-[100] flex items-center justify-center p-4;
 }
 
 .captcha-modal-backdrop {
@@ -1069,6 +1069,9 @@ html.js [data-reveal].is-revealed {
 
 .captcha-modal-card {
     @apply relative z-10 w-full max-w-lg rounded-2xl bg-white p-6 shadow-lift outline-none;
+    max-height: calc(100vh - 2rem);
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
 }
 
 @media (prefers-reduced-motion: no-preference) {

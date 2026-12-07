@@ -294,7 +294,7 @@ class MediaStorageService
 
     public function findDuplicate(string $checksum): ?MediaResource
     {
-        return MediaResource::query()->where('checksum_sha256', $checksum)->first();
+        return MediaResource::query()->notMissing()->where('checksum_sha256', $checksum)->first();
     }
 
     /**

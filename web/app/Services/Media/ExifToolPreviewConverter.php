@@ -69,26 +69,46 @@ class ExifToolPreviewConverter implements MediaPreviewConverter
 
     private function tryExtractTag(string $sourcePath, string $destPath, string $tag): ?array
     {
+        $realSource = realpath($sourcePath);
+        if ($realSource === false) {
+            return null;
+        }
+
+        $destDir = dirname($destPath);
+        if (! is_dir($destDir)) {
+            @mkdir($destDir, 0775, true);
+        }
+
+        $cwd = realpath($destDir);
+        if ($cwd === false) {
+            return null;
+        }
+
+        // ExifTool 会把 -W 参数当作输出格式串：%f/%d 等会被展开。
+        // 因此传入不含 % 的随机 basename，并让进程在目标目录内以相对路径写出。
+        $tempName = 'extract-'.bin2hex(random_bytes(8)).'.jpg';
+        $tempFile = $cwd.'/'.$tempName;
+
         try {
-            $tempFile = $destPath.'.extract-'.bin2hex(random_bytes(8));
             $process = new Process([
                 $this->exifToolBin, '-b', '-'.$tag,
-                '-w', $tempFile,
-                $sourcePath,
-            ]);
+                '-W', $tempName,
+                $realSource,
+            ], $cwd);
             $process->setTimeout(30);
             $process->run();
 
             if ($process->isSuccessful() && is_file($tempFile) && filesize($tempFile) >= $this->minPreviewBytes) {
-                @mkdir(dirname($destPath), 0775, true);
-                rename($tempFile, $destPath);
-                $dim = $this->probeImageSize($destPath);
-
-                return $dim ?? ['width' => 0, 'height' => 0];
+                $dim = $this->probeImageSize($tempFile);
+                if ($dim !== null && @rename($tempFile, $destPath)) {
+                    return $dim;
+                }
             }
-
-            @unlink($tempFile);
         } catch (\Throwable) {
+        } finally {
+            if (is_file($tempFile)) {
+                @unlink($tempFile);
+            }
         }
 
         return null;
