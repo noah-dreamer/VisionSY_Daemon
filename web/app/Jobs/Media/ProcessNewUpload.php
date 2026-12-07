@@ -53,8 +53,7 @@ class ProcessNewUpload implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        if ($resource->derivative_status === DerivativeStatus::Ready->value
-            || $resource->derivative_status === DerivativeStatus::Processing->value) {
+        if ($resource->derivative_status === DerivativeStatus::Ready->value) {
             return;
         }
 
@@ -117,6 +116,25 @@ class ProcessNewUpload implements ShouldBeUnique, ShouldQueue
             $this->recordFailure($resource, $e);
             throw $e;
         }
+    }
+
+    public function failed(?Throwable $e): void
+    {
+        Log::error('上传后处理任务失败', [
+            'resource_id' => $this->resourceId,
+            'error_class' => $e ? $e::class : null,
+        ]);
+
+        $resource = MediaResource::find($this->resourceId);
+
+        if ($resource === null || $resource->derivative_status === DerivativeStatus::Ready->value) {
+            return;
+        }
+
+        $resource->update([
+            'derivative_status' => DerivativeStatus::Failed->value,
+            'derivative_error' => '媒体处理中断，请稍后重试。',
+        ]);
     }
 
     private function processImage(
@@ -190,17 +208,26 @@ class ProcessNewUpload implements ShouldBeUnique, ShouldQueue
 
     private function recordFailure(MediaResource $resource, Throwable $e): void
     {
-        Log::error("上传后处理失败 #{$resource->id}", [
-            'error' => $e->getMessage(),
+        Log::error('上传后处理失败', [
+            'resource_id' => $resource->id,
+            'error_class' => $e::class,
             'attempt' => ($resource->derivative_attempts ?? 0) + 1,
         ]);
 
-        $hasAnyVariant = $resource->readyVariantCount() > 0;
+        // Fresh lookup: the in-memory model may hold dirty attributes from a
+        // failed metadata write (e.g. taken_at) that would make this update fail too.
+        $fresh = MediaResource::find($resource->id);
+
+        if ($fresh === null) {
+            return;
+        }
+
+        $hasAnyVariant = $fresh->readyVariantCount() > 0;
         $status = $hasAnyVariant ? DerivativeStatus::Partial->value : DerivativeStatus::Failed->value;
 
-        $resource->update([
+        $fresh->update([
             'derivative_status' => $status,
-            'derivative_error' => mb_substr($e->getMessage(), 0, 2000),
+            'derivative_error' => '媒体处理失败，请稍后重试或联系管理员。',
         ]);
     }
 }

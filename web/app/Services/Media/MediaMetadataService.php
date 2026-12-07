@@ -3,7 +3,8 @@
 namespace App\Services\Media;
 
 use App\Enums\MediaType;
-use Illuminate\Support\Carbon;
+use DateTimeImmutable;
+use DateTimeZone;
 use Symfony\Component\Process\Process;
 use Throwable;
 
@@ -196,12 +197,7 @@ class MediaMetadataService
         $takenAt = $get(['ExifIFD.DateTimeOriginal', 'IFD0.DateTime', 'EXIF.DateTimeOriginal',
             '*.DateTimeOriginal', '*.CreateDate', '*.creation_date', '*.CreationDate']);
         if ($takenAt !== null) {
-            try {
-                $quick['taken_at'] = Carbon::parse(str_replace(':', '-', substr((string) $takenAt, 0, 10)).substr((string) $takenAt, 10))
-                    ->format('Y-m-d H:i:s');
-            } catch (Throwable) {
-                $quick['taken_at'] = (string) $takenAt;
-            }
+            $quick['taken_at'] = $this->parseTakenAt($takenAt);
         }
 
         $make = $get(['IFD0.Make', '*.Make', '*.make']);
@@ -246,6 +242,62 @@ class MediaMetadataService
         }
 
         return $quick;
+    }
+
+    /**
+     * 严格解析拍摄时间：仅接受 EXIF `Y-m-d H:i:s` / ISO `Y-m-dTH:i:s`，
+     * 可选小数秒与 Z/时区偏移；非法或零值一律返回 null（不做日历归一化）。
+     */
+    private function parseTakenAt(mixed $value): ?string
+    {
+        if (! is_string($value)) {
+            return null;
+        }
+
+        $pattern = '/^(\d{4})[-:](\d{2})[-:](\d{2})[T ](\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(Z|[+-]\d{2}:?\d{2})?$/i';
+
+        if (! preg_match($pattern, trim($value), $m)) {
+            return null;
+        }
+
+        [$year, $month, $day, $hour, $minute, $second] = array_map('intval', array_slice($m, 1, 6));
+
+        if ($year < 1000 || $year > 9999 || ! checkdate($month, $day, $year)
+            || $hour > 23 || $minute > 59 || $second > 59) {
+            return null;
+        }
+
+        $normalized = sprintf('%04d-%02d-%02dT%02d:%02d:%02d', $year, $month, $day, $hour, $minute, $second);
+        $offset = $m[7] ?? '';
+        if ($offset !== '' && strtoupper($offset) !== 'Z') {
+            $parts = str_replace(':', '', substr($offset, 1));
+            if ((int) substr($parts, 0, 2) > 23 || (int) substr($parts, 2, 2) > 59) {
+                return null;
+            }
+        }
+
+        if ($offset !== '') {
+            if (strtoupper($offset) === 'Z') {
+                $normalized .= '+00:00';
+            } else {
+                $normalized .= strlen($offset) === 5
+                    ? substr($offset, 0, 3).':'.substr($offset, 3)
+                    : $offset;
+            }
+        }
+
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d\TH:i:s'.($offset !== '' ? 'P' : ''), $normalized);
+        $errors = DateTimeImmutable::getLastErrors();
+
+        if ($date === false || ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0))) {
+            return null;
+        }
+
+        if ($offset !== '') {
+            $date = $date->setTimezone(new DateTimeZone((string) config('app.timezone', 'UTC')));
+        }
+        return (int) $date->format('Y') >= 1000 && (int) $date->format('Y') <= 9999
+            ? $date->format('Y-m-d H:i:s') : null;
     }
 
     /* ---------------- 工具 ---------------- */
