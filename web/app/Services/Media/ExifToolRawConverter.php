@@ -62,26 +62,47 @@ class ExifToolRawConverter implements RawConverterInterface
     {
         $minPreviewBytes = config('visionsy.media.raw.min_preview_bytes', 1024);
 
+        $realSource = realpath($sourcePath);
+        if ($realSource === false) {
+            return null;
+        }
+
+        $destDir = dirname($destPath);
+        if (! is_dir($destDir)) {
+            @mkdir($destDir, 0775, true);
+        }
+
+        $cwd = realpath($destDir);
+        if ($cwd === false) {
+            return null;
+        }
+
+        // ExifTool 会把 -W 参数当作输出格式串：%f/%d 等会被展开。
+        // 因此传入不含 % 的随机 basename，并让进程在目标目录内以相对路径写出。
+        $tempName = 'extract-'.bin2hex(random_bytes(8)).'.jpg';
+        $tempFile = $cwd.'/'.$tempName;
+
         try {
-            $tempFile = $destPath.'.extract-tmp-'.bin2hex(random_bytes(8));
             $process = new Process([
                 $this->exifToolBin, '-b', '-PreviewImage',
-                '-w', $tempFile,
-                $sourcePath,
-            ]);
+                '-W', $tempName,
+                $realSource,
+            ], $cwd);
             $process->setTimeout(30);
             $process->run();
 
             if ($process->isSuccessful() && is_file($tempFile) && filesize($tempFile) >= $minPreviewBytes) {
-                @mkdir(dirname($destPath), 0775, true);
-                rename($tempFile, $destPath);
-
-                return $this->probeImageSize($destPath);
+                $dim = $this->probeImageSize($tempFile);
+                if ($dim !== null && @rename($tempFile, $destPath)) {
+                    return $dim;
+                }
             }
-
-            @unlink($tempFile);
         } catch (\Throwable) {
             // 提取失败 → 继续尝试外部转换器
+        } finally {
+            if (is_file($tempFile)) {
+                @unlink($tempFile);
+            }
         }
 
         return null;
@@ -96,6 +117,7 @@ class ExifToolRawConverter implements RawConverterInterface
         $tempFile = $destPath.'.conv-tmp-'.bin2hex(random_bytes(8));
 
         try {
+            @mkdir(dirname($tempFile), 0775, true);
             list($bin, $args) = $this->parseConverter($converter, $sourcePath, $tempFile);
 
             $processArgs = array_merge([$bin], $args);
@@ -104,10 +126,9 @@ class ExifToolRawConverter implements RawConverterInterface
             $process->run();
 
             if ($process->isSuccessful() && is_file($tempFile) && filesize($tempFile) > 0) {
-                @mkdir(dirname($destPath), 0775, true);
-                rename($tempFile, $destPath);
-
-                return $this->resizeIfNeeded($destPath, $maxEdge);
+                if (@rename($tempFile, $destPath)) {
+                    return $this->resizeIfNeeded($destPath, $maxEdge);
+                }
             }
 
             @unlink($tempFile);

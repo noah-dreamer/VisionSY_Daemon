@@ -41,6 +41,39 @@ class MediaLibraryTest extends TestCase
 
     /* ---------------- 上传 ---------------- */
 
+    public function test_native_media_explains_processing_failure_and_partial_previews(): void
+    {
+        $admin = User::factory()->systemAdmin()->create();
+        $resource = $this->uploadAs($admin);
+        $resource->update(['has_preview' => false, 'has_thumb' => false, 'derivative_status' => 'pending']);
+        $this->get(route('media.show', $resource))->assertOk()
+            ->assertSee('预览正在生成，请稍后刷新。')->assertDontSee('该类型素材暂无网页预览');
+
+        $resource->update(['derivative_status' => 'failed', 'derivative_error' => '仅供管理员查看的处理诊断']);
+        $this->get(route('media.show', $resource))->assertOk()->assertSee('预览生成失败')
+            ->assertSee('仅供管理员查看的处理诊断')->assertSee('重建预览');
+        $this->actingAs(User::factory()->create())->get(route('media.show', $resource))->assertOk()
+            ->assertSee('预览生成失败')->assertDontSee('仅供管理员查看的处理诊断');
+
+        $resource->update(['has_preview' => true, 'has_thumb' => true, 'derivative_status' => 'partial']);
+        $this->get(route('media.show', $resource))->assertOk()->assertSee('部分预览尚未生成。')
+            ->assertSee(route('media.preview', $resource), false);
+    }
+
+    public function test_native_media_explains_group_denial_to_an_already_active_user(): void
+    {
+        $resource = $this->uploadAs(User::factory()->systemAdmin()->create());
+        $group = \App\Models\UserGroup::create([
+            'name' => 'Browse only', 'can_browse' => true, 'can_preview' => false,
+            'can_download_original' => false, 'can_download_watermarked' => false,
+        ]);
+        $reader = User::factory()->create(['user_group_id' => $group->id]);
+        $this->actingAs($reader)->get(route('media.show', $resource))->assertOk()
+            ->assertSee('当前账号无高清预览权限，请联系管理员。')
+            ->assertSee('当前账号无下载权限，请联系管理员。')
+            ->assertDontSee('登录后可查看高清带水印预览。')->assertDontSee('请在校园网环境登录一次完成激活');
+    }
+
     public function test_propaganda_member_can_upload_and_derivatives_are_generated(): void
     {
         $member = User::factory()->role(UserRole::PropagandaMember, '李拍摄')->create();
@@ -90,6 +123,22 @@ class MediaLibraryTest extends TestCase
         ])->assertSessionHasErrors('file');
 
         @unlink($path);
+    }
+
+    public function test_missing_index_does_not_prevent_reupload_but_archived_files_still_do(): void
+    {
+        $admin = User::factory()->systemAdmin()->create();
+        $resource = $this->uploadAs($admin);
+        $original = app(PathResolverService::class)->resolveOriginalAbsolute($resource);
+        $file = fn () => new UploadedFile($original, 'recovered.jpg', 'image/jpeg', null, true);
+        $resource->update(['status' => 'archived']);
+        $this->post(route('media.store'), ['file' => $file(), 'title' => '仍存在的归档原件'])
+            ->assertSessionHasErrors('file');
+        $resource->update(['index_status' => 'missing', 'missing_at' => now()]);
+        $this->post(route('media.store'), ['file' => $file(), 'title' => '重新上传恢复'])
+            ->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertSame(2, MediaResource::where('checksum_sha256', $resource->checksum_sha256)->count());
+        $this->assertSame(1, MediaResource::notMissing()->where('checksum_sha256', $resource->checksum_sha256)->count());
     }
 
     /* ---------------- 分级下载 ---------------- */
