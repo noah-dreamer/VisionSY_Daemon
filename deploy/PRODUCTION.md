@@ -21,6 +21,7 @@ cp .env.example .env
 - `APP_URL`：媒体网站实际 URL。
 - `DASHBOARD_URL` 与 `MANAGEMENT_ALLOWED_ORIGINS`：实际 Pages 面板来源。
 - `DAEMON_PORT`、`DAEMON_BIND_IP`：网站发布地址，数据库不对外发布。
+- 新注册账号需内网激活时：独立 `INTRANET_PROBE_SECRET`、浏览器可达的 `INTRANET_PROBE_URL`，以及仅服务器内网接口的 `INTRANET_PROBE_BIND_IP`。同时启用下述探测服务；只启动 Daemon 不能完成此配置。
 
 可用 Python 生成 APP_KEY，输出直接保存到受控配置中：
 
@@ -36,6 +37,14 @@ docker compose up -d --build --wait --wait-timeout 300
 docker compose ps
 docker compose logs --tail 50 daemon
 ```
+
+需要内网可达性激活时，使用同目录的附加 Compose（具体边界见[隔离演练手册](RESTORE-REHEARSAL.md)）：
+
+```bash
+docker compose -f compose.yaml -f compose.intranet-probe.yaml up -d --build --wait --wait-timeout 300
+```
+
+网站和探测服务共享独立密钥，探测服务只对准确的 `APP_URL` Origin 返回证明。默认 loopback 绑定仅供本机测试；不要把其他用户浏览器的 `localhost` 当服务器，也不要把探测服务开放到公网。
 
 启动过程执行增量迁移，不创建演示账号。首次空库初始化：
 
@@ -66,3 +75,5 @@ docker compose stop
 当前仍从源码构建；没有对外发布的官方预构建镜像，不能直接用一个假定的 GHCR 地址替换。后续建议见 [方案比较](DEPLOYMENT-OPTIONS.md)。
 
 保留 db_data、storage 和媒体目录，以及原 APP_KEY 与数据库密码。面板数据库备份不包含媒体与 APP_KEY。避免使用 `down -v` 删除数据；升级数据库后不能仅靠换回旧镜像保证回退，应配合备份恢复。
+
+首次启用校园网激活、NAS 挂载、完整恢复和镜像回退，请按[隔离演练手册](RESTORE-REHEARSAL.md)先验证；测试收件器通过不代表生产 SMTP 服务已经验证。

@@ -9,6 +9,8 @@
 - [部署方案比较](../deploy/DEPLOYMENT-OPTIONS.md)
 - [开发与测试](../deploy/docker/README.md)
 - [统一媒体库](architecture/media-library.md)
+- [发布验收矩阵](RELEASE-READINESS.md)
+- [隔离恢复、回退与内网激活](../deploy/RESTORE-REHEARSAL.md)
 
 ## 历史记录
 
