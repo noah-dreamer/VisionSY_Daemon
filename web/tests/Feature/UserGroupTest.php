@@ -69,7 +69,8 @@ class UserGroupTest extends TestCase
         ]);
         $student = User::factory()->create(['user_group_id' => $group->id]);
 
-        $this->actingAs($student)->get(route('media.thumb', $resource))->assertOk();
+        $thumb = $this->actingAs($student)->get(route('media.thumb', $resource))->assertOk();
+        $this->assertStringContainsString('no-cache', $thumb->headers->get('Cache-Control'));
         $this->actingAs($student)->get(route('media.preview', $resource))->assertForbidden();
         $this->actingAs($student)->get(route('media.download.watermarked', $resource))->assertForbidden();
     }
@@ -105,7 +106,25 @@ class UserGroupTest extends TestCase
         $student = User::factory()->create(['user_group_id' => $group->id]);
 
         $this->actingAs($student)->get(route('media.download.watermarked', $resource))->assertOk();
-        $this->actingAs($student)->get(route('media.download.watermarked', $resource))->assertStatus(429);
+        $this->actingAs($student)->get(route('media.download.watermarked', $resource))->assertStatus(429)
+            ->assertSee('已达到用户组')->assertSee('今日下载次数已用完')->assertSee('返回媒体库');
+    }
+
+    public function test_private_downloads_are_not_cacheable_and_missing_original_does_not_consume_quota(): void
+    {
+        $resource = $this->makeResource();
+        $group = UserGroup::create(['name'=>'Missing file quota', 'can_download_original'=>true, 'download_limit_per_day'=>1]);
+        $student = User::factory()->create(['user_group_id'=>$group->id]);
+        $original = app(\App\Services\Media\PathResolverService::class)->resolveOriginalAbsolute($resource);
+        $held = $original.'.held';rename($original,$held);
+        try {
+            $this->actingAs($student)->get(route('media.download.original',$resource))->assertNotFound();
+            $this->assertSame(1,$group->remainingDownloadsToday($student));
+        } finally {rename($held,$original);}
+        $response=$this->actingAs($student)->get(route('media.download.original',$resource))->assertOk();
+        $this->assertStringContainsString('no-store',$response->headers->get('Cache-Control'));
+        $this->assertStringContainsString('private',$response->headers->get('Cache-Control'));
+        $this->assertSame(0,$group->remainingDownloadsToday($student));
     }
 
     public function test_ip_restriction_blocks_download_from_outside_range(): void

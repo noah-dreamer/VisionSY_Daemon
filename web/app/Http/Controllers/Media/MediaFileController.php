@@ -146,9 +146,10 @@ class MediaFileController extends Controller
         $this->enforceGroupLimits($request);
 
         if (config('visionsy.media.direct_serve', true)) {
+            $response = $this->sendFile($resource, $variant);
             $this->countDownload($request, $resource, $variant);
 
-            return $this->sendFile($resource, $variant);
+            return $response;
         }
 
         $ipResolver = app(TrustedProxyIpResolver::class);
@@ -174,6 +175,17 @@ class MediaFileController extends Controller
     }
 
     private function sendFile(MediaResource $resource, string $variant): Response
+    {
+        $response = $this->buildFileResponse($resource, $variant);
+        $response->headers->set(
+            'Cache-Control',
+            'private, no-store, no-cache, must-revalidate, max-age=0'
+        );
+
+        return $response;
+    }
+
+    private function buildFileResponse(MediaResource $resource, string $variant): Response
     {
         $resource->loadMissing(['storageSource', 'gallery']);
 
@@ -239,7 +251,7 @@ class MediaFileController extends Controller
 
         return $disk->response($relativePath, null, [
             'Content-Type' => $mime,
-            'Cache-Control' => 'private, max-age=3600',
+            'Cache-Control' => 'private, no-cache, must-revalidate, max-age=0',
         ]);
     }
 
@@ -247,7 +259,7 @@ class MediaFileController extends Controller
     {
         return response()->file($absolutePath, [
             'Content-Type' => $mime,
-            'Cache-Control' => 'private, max-age=3600',
+            'Cache-Control' => 'private, no-cache, must-revalidate, max-age=0',
         ]);
     }
 
