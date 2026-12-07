@@ -1,9 +1,9 @@
 # ==================================================================
-# VisionSY 开发基础 Compose（生产独立使用 compose.prod.yaml）
+# VisionSY 开发基础 Compose（生产独立使用 ../compose.yaml）
 #
 # 用法：
 #   开发：docker compose -f compose.yaml -f compose.dev.yaml --env-file .env up -d
-#   生产：docker compose -f compose.prod.yaml --env-file .env up -d
+#   生产：cd .. && docker compose up -d --build --wait
 #
 # 约定：
 #   - app / worker / scheduler 共享同一镜像（x-app 锚点），以不同命令运行。

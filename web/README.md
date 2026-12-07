@@ -1,3 +1,5 @@
+> 本文包含旧集成后台与开发说明。当前生产架构为 Daemon + 独立 Dashboard，入口见 [项目说明](../README.md) 和 [生产部署](../deploy/PRODUCTION.md)；旧 `/admin` 页面仅用于兼容模式。下列地址均为示例。
+
 # VisionSY 官网（web/）
 
 自研官网，Laravel 12。承担账号体系、注册与校园 IP 激活、后台管理、审计日志、大文件直连用的内部 transfer-token 接口，并**内置媒体资产管理（DAM）模块**（`/media`：统一账户库、统一 UI、分级下载、自动水印）。
@@ -50,7 +52,7 @@ web/
 
 ```bash
 cd ../deploy/docker
-cp .env.dev.example .env
+cp .env.example .env
 docker compose -f compose.yaml -f compose.dev.yaml --env-file .env up -d --build
 docker compose -f compose.yaml -f compose.dev.yaml --env-file .env exec -T app php artisan key:generate --show
 #   将输出密钥填入 .env 的 APP_KEY 后再次 up -d

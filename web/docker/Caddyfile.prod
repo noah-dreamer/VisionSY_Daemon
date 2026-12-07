@@ -1,4 +1,4 @@
-# VisionSY 生产 Caddy 片段（由 compose.prod.yaml bind-mount 覆盖主 Caddyfile）
+# VisionSY 生产 Caddy 片段（生产镜像在构建时复制为主 Caddyfile）
 #
 # 与 Caddyfile（开发/基础）的区别：
 #   - 禁止自动 HTTPS（TLS 由前置反向代理终结）

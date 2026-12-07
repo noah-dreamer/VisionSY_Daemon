@@ -1,291 +1,49 @@
 # VisionSY Daemon
 
-媒体服务与管理 API 项目，独立控制台见相邻的 `VisionSY_Dashboard/` 项目。
+VisionSY 的媒体网站与管理 API，负责业务账号、权限、图库、媒体、邮件配置、后台任务、审计及数据库备份。项目统一维护一套版本。
 
+生产环境在服务器上只部署 Daemon；管理面板使用 [VisionSY Dashboard](https://github.com/noah-dreamer/VisionSY_Dashboard) 的 Cloudflare Pages 部署，不需要 Dashboard Docker 容器。
 
-> **⚡ 集成版（Integrated Edition）说明**
->
-> 本版本将媒体资产管理（DAM）**直接内置进官网应用**（`web/`），统一架构、统一账号、统一部署：
->
-> - **统一账户**：媒体库直接使用官网的用户表与角色体系（宣传部 / 官微老师 / 普通用户 / 游客），无 SSO 跳转、无第二套账号数据库；
-> - **统一 UI**：媒体库页面复用官网的设计系统（同一套 Tailwind 设计令牌、卡片、按钮、徽章组件），视觉零违和；
-> - **统一媒体目录**：自动扫描已有文件，支持向同一图库上传；缩略图、预览及水印位于图库内 `preview/`，见[媒体库说明](docs/architecture/media-library.md)；
-> - **核心能力**：上传时读取照片/视频**全部内嵌标签**（exiftool 优先，回退 exif/getID3）、分级下载 + GD 自动平铺水印、SHA-256 去重、归档、审计；
-> - **用户/用户组/权限统一在官网后台管理**：权限位 + 每日下载限额 + IP 限制 + 注册默认组，与账号体系同库同后台，零割裂；
-> - **注册邮箱验证码**：注册后发送 6 位数字验证码（10 分钟有效、60 秒重发冷却、5 次尝试上限）；
-> - **登录人机验证**：直接接入开源 [PlayCaptcha](https://github.com/mortspace/playcaptcha)（React 抓娃娃机组件，npm 包 + 官方素材，服务端叠加一次性挑战/耗时下限/一次性 token 防线）；
-> - **容器开发与测试**：使用 Docker Compose + FrankenPHP + MariaDB 部署，通过 `node deploy/docker/test.mjs` 运行隔离数据库测试；
->
->
-> **分体部署**：普通用户网站、媒体文件与数据库运行在 `visionsy-daemon`；管理员使用纯静态 `visionsy-dashboard`，在网页输入地址与连接密钥，由管理员浏览器直接连接 daemon。支持本机独立网络测试与异机部署，见[分体部署说明](deploy/SPLIT-DEPLOYMENT.md)。
-> **原单容器安装路径**：在仓库根目录运行 `bash install.sh`，自动补齐环境、构建镜像、生成密钥，并设置 HTTP 监听地址、媒体目录与管理员密码；域名和证书由独立反向代理负责，见[安装说明](deploy/INSTALL-LINUX.md)。
-> **开发部署**：按照 [`deploy/docker/README.md`](deploy/docker/README.md) 启动 Docker 开发环境，默认 Web :8000、Vite HMR :5173。
-> 一键安装只创建 `admin@example.com`，密码由安装时输入或随机生成；演示账号仅在手工运行开发种子数据时创建。
->
->
-> 依赖（Docker 方式）：Docker Desktop（Windows）或 Docker Engine + Compose（Linux）。
-
-[English](#english) | [简体中文](#简体中文)
-
-<a id="english"></a>
-
-## English
-
-VisionSY is a campus-oriented visual media management platform. It combines a custom web portal for account management, authentication, role synchronization, and integration APIs with a built-in media library (DAM) for visual asset storage, review, access control, watermarking, and download workflows.
-
-This repository is organized as a **monorepo**. The web application, deployment examples, and project documentation are maintained in separate directories while staying within one project repository.
-
-## Project Status
-
-VisionSY is currently being prepared for a public source-code release.
-
-This repository contains source code, sanitized configuration examples, and public-facing documentation. Production secrets, private deployment details, internal network information, database backups, and environment-specific credentials are intentionally excluded.
-
-## Repository Structure
-
-```text
-VisionSY/
-├── README.md
-├── LICENSE
-├── .gitignore
-│
-├── web/
-│   ├── README.md
-│   ├── .gitignore
-│   ├── app/
-│   ├── bootstrap/
-│   ├── config/
-│   ├── database/
-│   ├── public/
-│   ├── resources/
-│   ├── routes/
-│   ├── tests/
-│   ├── docs/
-│   ├── composer.json
-│   ├── package.json
-│   └── vite.config.js
-│
-├── deploy/
-│   ├── README.md
-│   ├── .gitignore
-│   ├── docker/
-│   └── scripts/
-│
-└── docs/
-```
-
-## Components
-
-### Web Portal
-
-The `web/` directory contains the Laravel-based VisionSY web portal.
-
-It provides:
-
-* Account registration and activation
-* Authentication and user management
-* Role-based access model
-* Internal integration APIs
-* Internal integration APIs
-* Administrative workflows for campus media access
-
-See [`web/README.md`](web/README.md) for development and setup instructions.
-
-### Deployment
-
-The `deploy/` directory contains Docker Compose deployment templates and operational scripts.
-Default entry point is [`deploy/docker/`](deploy/docker/).
-
-It provides:
-
-* Docker Compose files (base / dev / production)
-* Cross-platform init script (`init.mjs`)
-* Production deploy script (`deploy-docker.sh.example`)
-* Environment file examples (.env / .env.dev / .env.prod)
-
-See [`deploy/README.md`](deploy/README.md) for details.
-
-See [`deploy/README.md`](deploy/README.md) for details.
-
-### Documentation
-
-The `docs/` directory contains cross-component documentation, architecture notes, design decisions, and public project documents.
-
-## Security Notice
-
-This public repository must not contain:
-
-* `.env` files
-* Production secrets
-* API tokens
-* OAuth client secrets
-* Database passwords
-* Private keys or certificates
-* Real internal IP addresses
-* Private network topology
-* Production-only deployment details
-* Database dumps
-* Runtime logs
-* Cache files
-* Private operational notes
-
-Use placeholder values such as `example.com`, `10.0.0.0/24`, `<APP_SECRET>`, and `<YOUR_DOMAIN>` in public documentation and example configuration.
-
-## Getting Started
-
-Start with the component you want to work on:
-
-| Area                      | Entry Point                                          |
-| ------------------------- | ---------------------------------------------------- |
-| Web portal development    | [`web/README.md`](web/README.md)                     |
-| Deployment                | [`deploy/README.md`](deploy/README.md)               |
-| General documentation     | [`docs/`](docs/)                                     |
-
-For local development, the default path is **Docker Compose** (FrankenPHP + MariaDB):
+## 部署
 
 ```bash
-cd deploy/docker
-cp .env.example .env          # then edit secrets / DAM_HOST_* paths
-docker compose -f compose.yaml -f compose.dev.yaml --env-file .env up -d --build
-docker compose -f compose.yaml -f compose.dev.yaml --env-file .env exec -T app php artisan key:generate --show
-#   paste the printed key into .env (APP_KEY), then: docker compose ... up -d
-docker compose -f compose.yaml -f compose.dev.yaml --env-file .env exec -T app php artisan migrate
-#   Web: http://localhost:8000   Vite HMR: http://localhost:5173
+cd deploy
+cp .env.example .env
+# 编辑 .env：设置密钥、数据库密码、媒体路径、访问地址和面板来源
+# 配置完成后：
+docker compose up -d --build --wait --wait-timeout 300
 ```
 
-See [`deploy/docker/README.md`](deploy/docker/README.md) for full details (Windows/Linux DAM mounts, production deploy).
+首次初始化及管理密钥见 [生产部署](deploy/PRODUCTION.md)。本机现有环境统一从 `~/docker-compose/visionsy-test/` 管理，见 [本机测试说明](deploy/LOCAL-TEST.md)。
 
-## License
+已删除旧 `install.sh`、Python 交互安装器、旧 `compose.prod/install` 组合与重复发布脚本。安装 Docker、挂载 NAS 和配置 HTTPS 由宿主机管理；项目只提供普通 Compose 与配置模板。
 
-License information will be added in [`LICENSE`](LICENSE).
-
----
-
-<a id="简体中文"></a>
-
-## 简体中文
-
-VisionSY 是一个面向校园场景的视觉素材管理平台。它由自研官网与内置媒体库（DAM）组成：官网负责账号体系、注册激活、鉴权、角色权限与内部集成接口；内置 DAM 负责视觉素材的存储、审核、权限控制、水印与下载流程。
-
-本仓库采用 **monorepo** 结构：官网应用、部署模板和项目文档统一放在一个仓库中维护，并通过不同目录清晰划分。
-
-## 项目状态
-
-VisionSY 当前正在整理私有源码版本。
-
-本仓库只包含源码、脱敏后的配置示例和可公开文档。生产密钥、真实部署细节、内网信息、数据库备份和环境专用凭据不会进入公开仓库。
-
-## 仓库结构
+## 当前架构
 
 ```text
-VisionSY/
-├── README.md
-├── LICENSE
-├── .gitignore
-│
-├── web/
-│   ├── README.md
-│   ├── .gitignore
-│   ├── app/
-│   ├── bootstrap/
-│   ├── config/
-│   ├── database/
-│   ├── public/
-│   ├── resources/
-│   ├── routes/
-│   ├── tests/
-│   ├── docs/
-│   ├── artisan
-│   ├── composer.json
-│   ├── package.json
-│   └── vite.config.js
-│
-├── deploy/
-│   ├── README.md
-│   ├── .gitignore
-│   ├── docker/
-│   └── scripts/
-│
-└── docs/
+普通用户浏览器 ──> Daemon 媒体网站
+管理员浏览器 <──> Cloudflare Pages 面板
+管理员浏览器 ── HTTPS 管理 API ──> Daemon
+Daemon ──> MariaDB / 媒体目录 / 队列与调度器
 ```
 
-## 组件说明
+Daemon 使用 Laravel 12、FrankenPHP 与 MariaDB 11.4；当前生产镜像通过 Supervisor 在一个容器内运行网站、数据库、队列和调度器。
+Pages Functions + KV 负责面板账号和加密连接同步，不代理媒体或数据库备份。业务用户与权限保存在 Daemon；面板账号与媒体网站账号各自独立。
 
-### 官网应用
+已有文件扫描与上传共用媒体目录；新缩略图、预览和水印写入各图库的 `preview/`。详见 [统一媒体库](docs/architecture/media-library.md)。
 
-`web/` 目录包含 VisionSY 的 Laravel 官网应用。
+## 开发与验证
 
-它主要提供：
-
-* 用户注册与账号激活
-* 登录鉴权与用户管理
-* 基于角色的访问模型
-* 内部集成接口
-* 校园媒体访问相关的管理流程
-
-开发与运行说明见 [`web/README.md`](web/README.md)。
-
-### 部署
-
-`deploy/` 目录包含 Docker Compose 部署模板与运维脚本。默认入口为 [`deploy/docker/`](deploy/docker/)。
-
-它提供：
-
-* Docker Compose 文件（base / dev / production）
-* 跨平台初始化脚本（`init.mjs`）
-* 生产发布脚本（`deploy-docker.sh.example`）
-* 环境文件示例（.env / .env.dev / .env.prod）
-
-详细说明见 [`deploy/README.md`](deploy/README.md)。
-
-### 项目文档
-
-`docs/` 目录用于放置跨组件的文档，例如架构说明、设计决策、公开项目说明等。
-
-## 安全说明
-
-公开仓库中不得包含：
-
-* `.env` 文件
-* 生产密钥
-* API token
-* OAuth client secret
-* 数据库密码
-* 私钥或证书
-* 真实内网 IP
-* 私有网络拓扑
-* 生产环境专用部署细节
-* 数据库备份
-* 运行日志
-* 缓存文件
-* 私有运维说明
-
-公开文档和示例配置中请使用 `example.com`、`10.0.0.0/24`、`<APP_SECRET>`、`<YOUR_DOMAIN>` 等占位值。
-
-## 从哪里开始
-
-你可以根据要处理的内容进入对应目录：
-
-| 内容               | 入口                                                   |
-| ---------------- | ---------------------------------------------------- |
-| 官网应用开发           | [`web/README.md`](web/README.md)                     |
-| 部署入口             | [`deploy/README.md`](deploy/README.md)               |
-| 通用项目文档           | [`docs/`](docs/)                                     |
-
-如果要本地运行，默认使用 **Docker Compose**（FrankenPHP + MariaDB）：
+- [开发 Compose](deploy/docker/README.md)：Laravel、Vite 与独立开发服务。
+- [文档导航](docs/index.md)
+- [部署方案比较](deploy/DEPLOYMENT-OPTIONS.md)
 
 ```bash
-cd deploy/docker
-cp .env.example .env          # 然后修改秘密与 DAM_HOST_* 路径
-docker compose -f compose.yaml -f compose.dev.yaml --env-file .env up -d --build
-docker compose -f compose.yaml -f compose.dev.yaml --env-file .env exec -T app php artisan key:generate --show
-#   将输出的密钥填入 .env 的 APP_KEY，然后：docker compose ... up -d
-docker compose -f compose.yaml -f compose.dev.yaml --env-file .env exec -T app php artisan migrate
-#   Web: http://localhost:8000   Vite HMR: http://localhost:5173
+node deploy/docker/test.mjs --daemon-container visionsy-split-test-daemon-1
 ```
 
-完整说明（Windows/Linux DAM 挂载、生产部署）见 [`deploy/docker/README.md`](deploy/docker/README.md)。
+测试入口使用隔离数据库和临时媒体目录，不直接对站点数据库运行破坏性测试。
 
-## 许可证
+## 许可证与配置
 
-许可证信息将写入 [`LICENSE`](LICENSE)。
+根目录尚未提供 LICENSE，发布授权前需确定代码及品牌、素材各自的许可范围。实际 `.env`、管理密钥、备份和运行数据不进入 Git。

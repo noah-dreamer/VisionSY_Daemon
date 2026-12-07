@@ -1,4 +1,4 @@
-# Public deploy templates only
+# Deployment templates; actual local configuration and data stay outside Git.
 *.local
 *.local.*
 .env
@@ -25,3 +25,6 @@ __pycache__/
 # Independent local split deployment and initial credentials
 docker/.split-local/
 !docker/.env.daemon.example
+
+# Portable production configuration template
+!.env.example
