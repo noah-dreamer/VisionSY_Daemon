@@ -39,8 +39,6 @@
             @vite('resources/js/claw-captcha.jsx')
         @endif
 
-        @error('email')<p class="form-error">{{ $message }}</p>@enderror
-
         <label class="flex items-center gap-2 text-sm text-ink-600">
             <input type="checkbox" name="remember" value="1" class="h-4 w-4 rounded border-ink-300 text-brand-600 focus:ring-brand-500">
             记住我

@@ -128,12 +128,12 @@ class SettingsController extends Controller
         $user = $request->user();
 
         $validated = $request->validate([
-            'current_password' => ['required', function ($attribute, $value, $fail) use ($user) {
+            'current_password' => ['bail', 'required', 'string', function ($attribute, $value, $fail) use ($user) {
                 if (! Hash::check($value, $user->getAuthPassword())) {
                     $fail('当前密码不正确。');
                 }
             }],
-            'password' => ['required', 'confirmed', Password::min(8)],
+            'password' => ['bail', 'required', 'string', 'confirmed', Password::min(8), function ($attribute, $value, $fail) { if (strlen($value) > 72) { $fail('密码的 UTF-8 长度不能超过 72 字节。'); } }],
         ], [], [
             'current_password' => '当前密码',
             'password' => '新密码',
