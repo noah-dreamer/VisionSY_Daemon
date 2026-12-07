@@ -4,6 +4,7 @@
 
 @push('head')
     <meta name="intranet-probe-url" content="{{ $intranetProbeUrl }}">
+    <meta name="intranet-challenge" content="{{ $intranetChallenge ?? '' }}">
 @endpush
 
 @section('content')
@@ -58,10 +59,11 @@
                             </dd>
                         </div>
 
-                        <form id="recheck-form" method="POST" action="{{ route('dashboard.recheck') }}">
+                        <form id="recheck-form" method="POST" action="{{ url('/dashboard/recheck-activation') }}" data-auto-activate="{{ session('activation_probe_failed') ? '0' : '1' }}">
                             @csrf
-                            <input type="hidden" name="is_campus" id="recheck-is-campus" value="0">
+                            <input type="hidden" name="intranet_proof" id="recheck-proof" value="">
                             <button type="submit" id="recheck-btn" class="btn-primary" disabled>检测中...</button>
+                            <p id="recheck-message" class="mt-3 hidden text-sm text-ink-500" role="status" aria-live="polite"></p>
                         </form>
 
                     @elseif ($user->status->value === 'disabled')
@@ -185,7 +187,7 @@
 
 @push('scripts')
 <script type="module">
-import { probeIntranet } from '{{ Vite::asset('resources/js/intranet-probe.js') }}';
+import { probeIntranet, getIntranetProof } from '{{ Vite::asset('resources/js/intranet-probe.js') }}';
 
 function renderConnectionType(el, isCampus) {
     const isCapsule = el.classList.contains('rounded-full');
@@ -216,27 +218,104 @@ function renderConnectionType(el, isCampus) {
     }
 }
 
+function showMessage(el, text) {
+    if (!el) return;
+    el.textContent = text;
+    el.classList.toggle('hidden', !text);
+}
+
+function renderUnavailableStatus(el) {
+    if (!el) return;
+    const dot = el.querySelector('span');
+    if (dot) dot.className = 'h-2 w-2 rounded-full bg-ink-300';
+    for (const child of el.childNodes) {
+        if (child.nodeType === Node.TEXT_NODE && child.textContent.trim()) {
+            child.textContent = '检测不可用';
+            return;
+        }
+    }
+}
+
+async function initActivation(statusEl, formEl, btnEl, messageEl) {
+    const proofInput = document.getElementById('recheck-proof');
+    const challenge = document.querySelector('meta[name="intranet-challenge"]')?.content.trim() || '';
+    let busy = false;
+    let autoSubmitted = false;
+
+    if (!/^[0-9a-f]{64}$/i.test(challenge)) {
+        renderUnavailableStatus(statusEl);
+        showMessage(messageEl, '激活配置缺失或无效，暂时无法完成激活，请联系系统管理员。');
+        if (btnEl) {
+            btnEl.disabled = true;
+            btnEl.textContent = '无法自动激活';
+        }
+        return;
+    }
+
+    const runCheck = async (userInitiated) => {
+        if (busy) return;
+        busy = true;
+
+        if (btnEl) {
+            btnEl.disabled = true;
+            btnEl.textContent = '检测中...';
+        }
+        showMessage(messageEl, '');
+
+        const proof = await getIntranetProof(challenge);
+        busy = false;
+
+        if (!proof) {
+            if (proofInput) proofInput.value = '';
+            renderConnectionType(statusEl, false);
+            showMessage(messageEl, '未能连接内网检测服务。请确认已连接校园网，并允许浏览器访问本地网络后重试；仍有问题请联系管理员。');
+            if (btnEl) {
+                btnEl.disabled = false;
+                btnEl.textContent = '重新检测当前网络';
+            }
+            return;
+        }
+
+        renderConnectionType(statusEl, true);
+        if (btnEl) {
+            btnEl.disabled = false;
+            btnEl.textContent = '重新检测当前网络';
+        }
+
+        if (userInitiated || (formEl.dataset.autoActivate === '1' && !autoSubmitted)) {
+            autoSubmitted = true;
+            if (proofInput) proofInput.value = proof;
+            formEl.submit();
+        } else if (proofInput) {
+            proofInput.value = proof;
+        }
+    };
+
+    formEl.addEventListener('submit', (event) => {
+        event.preventDefault();
+        runCheck(true);
+    });
+
+    await runCheck(false);
+}
+
 (async () => {
-    const isCampus = await probeIntranet();
     const statusEl = document.getElementById('network-status');
     const formEl = document.getElementById('recheck-form');
-    const btnEl = document.getElementById('recheck-btn');
-    const isCampusInput = document.getElementById('recheck-is-campus');
 
-    if (isCampusInput) isCampusInput.value = isCampus ? '1' : '0';
+    if (formEl) {
+        await initActivation(
+            statusEl,
+            formEl,
+            document.getElementById('recheck-btn'),
+            document.getElementById('recheck-message')
+        );
+        return;
+    }
 
+    const isCampus = await probeIntranet();
     if (statusEl) {
         renderConnectionType(statusEl, isCampus);
-    }
-
-    if (btnEl) {
-        btnEl.disabled = false;
-        btnEl.textContent = '重新检测当前网络';
-    }
-    if (formEl) {
-        formEl.addEventListener('submit', () => {
-            if (isCampusInput) isCampusInput.value = isCampus ? '1' : '0';
-        });
     }
 })();
 </script>

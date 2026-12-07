@@ -2,14 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\UserStatus;
 use App\Services\AccountActivationService;
+use App\Services\IntranetProofService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function show(Request $request): View
+    public function show(Request $request, IntranetProofService $intranetProof): View
     {
         $user = $request->user();
         $downloadRemaining = null;
@@ -25,6 +27,9 @@ class DashboardController extends Controller
         return view('dashboard', [
             'user' => $user,
             'intranetProbeUrl' => config('visionsy.intranet_probe_url'),
+            'intranetChallenge' => $user->status === UserStatus::PendingActivation
+                ? $intranetProof->challenge($request)
+                : '',
             'mediaLibraryUrl' => route('media.index'),
             'downloadRemaining' => $downloadRemaining,
             'downloadLimit' => $downloadLimit,
@@ -36,12 +41,17 @@ class DashboardController extends Controller
         Request $request,
         AccountActivationService $activation,
     ): RedirectResponse {
-        $isCampus = $request->boolean('is_campus');
-        $activated = $activation->attemptActivation($request->user(), $request, $isCampus);
+        $validated = $request->validate(['intranet_proof' => ['nullable', 'string', 'max:160']]);
+        $proof = $validated['intranet_proof'] ?? '';
 
-        return redirect()->route('dashboard')->with(
-            'status',
-            $activated ? '激活成功！现在可以进入媒体库了。' : '当前不在校园网环境，请连接校园网后重试。'
-        );
+        $activated = $activation->attemptActivation($request->user(), $request, $proof);
+
+        $status = match (true) {
+            $activated => '激活成功！现在可以进入媒体库了。',
+            default => '未能完成内网检测，请确认网络或联系管理员后重试。',
+        };
+
+        return redirect()->route('dashboard')->with('status', $status)
+            ->with('activation_probe_failed', ! $activated);
     }
 }

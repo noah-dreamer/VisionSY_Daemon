@@ -22,7 +22,7 @@ try {
  const page=await browser.newPage();await page.goto(`http://127.0.0.1:${server.address().port}`);
  const result=await page.evaluate(async asset=>{
   const module=await import('/'+asset);
-  if(typeof module.probeIntranet!=='function' || typeof module.resetProbeCache!=='function')return false;
+  if(typeof module.probeIntranet!=='function' || typeof module.resetProbeCache!=='function' || typeof module.getIntranetProof!=='function')return false;
   module.resetProbeCache();return await module.probeIntranet()===false;
  },asset);
  assert.equal(result,true,'Built entry must export callable probeIntranet and resetProbeCache');
