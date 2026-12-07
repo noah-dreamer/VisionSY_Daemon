@@ -63,6 +63,33 @@ class MediaScannerService
             }
         }
 
+        // 枚举后再次确认目录仍可访问，避免扫描中途挂载消失。
+        if (! is_dir($galleryPath) || ! is_readable($galleryPath)) {
+            $gallery->update([
+                'scan_status' => 'failed',
+                'last_scanned_at' => now(),
+            ]);
+            throw new RuntimeException("图库目录在扫描过程中不可访问: {$galleryPath}");
+        }
+
+        // Fail closed：既往存在未缺失记录，但本次未枚举到任何可索引文件。
+        // 可读的空目录既可能是真实清空，也可能是外部挂载（如 SMB）卸载后遗留的空底目录；
+        // 分不清时保留原记录、不标记缺失、不调度派生任务，由管理员确认后另行清理。
+        if ($discoveredPaths === [] && MediaResource::query()
+            ->where('gallery_id', $gallery->id)
+            ->where('index_status', '!=', MediaStatus::Missing->value)
+            ->exists()) {
+            $gallery->update([
+                'scan_status' => 'failed',
+                'last_scanned_at' => now(),
+            ]);
+            throw new RuntimeException(
+                "图库扫描中止：目录可访问但未枚举到任何可索引文件，且存在既往索引记录。"
+                ."为避免将空目录误判为文件全部删除，本次未标记缺失、未调度派生任务；"
+                ."请确认存储挂载或管理员确认清理后重试: {$galleryPath}"
+            );
+        }
+
         $missing = $this->markMissingFiles($gallery, $discoveredPaths);
 
         $pendingResources = MediaResource::query()
