@@ -1120,3 +1120,88 @@ html.js [data-reveal].is-revealed {
     box-shadow: 0 0 0 3px rgb(48 86 211 / 0.3);
     border-radius: 0.75rem;
 }
+
+/* ==========================================================================
+   标签输入编辑器（tag-input）
+   ========================================================================== */
+
+.tag-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border: 1px solid rgb(var(--line));
+    border-radius: 12px;
+    padding: 12px;
+    min-width: 0;
+}
+
+.tag-editor:focus-within {
+    outline: 2px solid rgb(var(--brand));
+    outline-offset: 1px;
+}
+
+.tag-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+}
+
+.tag-chip {
+    display: inline-flex;
+    max-width: 100%;
+    align-items: center;
+    gap: 4px;
+    border-radius: 8px;
+    background: rgb(var(--brand) / 0.08);
+}
+
+.tag-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+}
+
+.tag-remove {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    min-height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: rgb(var(--text-muted));
+    cursor: pointer;
+}
+
+.tag-remove:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px rgb(var(--surface-card)), 0 0 0 4px rgb(var(--brand));
+}
+
+.tag-draft {
+    min-width: 0;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    padding: 8px;
+    outline: none;
+}
+
+.tag-status {
+    font-size: 12px;
+    color: rgb(var(--text-muted));
+}
+
+.tag-error {
+    font-size: 13px;
+    color: rgb(185 28 28);
+}
+
+.tag-error[hidden] {
+    display: none;
+}

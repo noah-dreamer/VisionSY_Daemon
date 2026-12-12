@@ -9,6 +9,9 @@ use App\Models\MediaGallery;
 use App\Models\MediaResource;
 use App\Services\AuditLogger;
 use App\Services\Media\MediaStorageService;
+use App\Support\LibraryNavigation;
+use App\Support\LibraryPagination;
+use App\Support\TagList;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -16,15 +19,19 @@ use Illuminate\View\View;
 
 class MediaLibraryController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
         Gate::authorize('viewAny', MediaResource::class);
 
         $view = $request->query('view');
 
         if ($view === null) {
-            $hasGalleries = MediaGallery::visible()->exists();
-            $view = $hasGalleries ? 'galleries' : 'photos';
+            // 已有筛选条件时进入素材检索；否则保留"有图库则默认图库"的原有偏好。
+            $hasFilters = $this->queryString($request, 'q') !== ''
+                || $this->queryString($request, 'tag') !== ''
+                || $this->queryString($request, 'type') !== '';
+
+            $view = $hasFilters || ! MediaGallery::visible()->exists() ? 'photos' : 'galleries';
         }
 
         if ($view === 'galleries') {
@@ -34,52 +41,90 @@ class MediaLibraryController extends Controller
         return $this->allPhotosView($request);
     }
 
-    private function galleryView(Request $request): View
+    private function galleryView(Request $request): View|RedirectResponse
     {
         $galleries = MediaGallery::query()
             ->visible()
             ->with(['storageSource', 'coverResource'])
             ->withCount(['mediaResources' => function ($q) {
-                $q->where('index_status', '!=', MediaStatus::Missing->value)
-                    ->where('status', '!=', MediaStatus::Archived->value);
+                $q->notMissing()->active();
             }])
+            ->search($this->queryString($request, 'q'))
+            ->tagged($this->queryString($request, 'tag'))
             ->ordered()
             ->paginate(24)
             ->withQueryString();
 
+        if ($redirect = LibraryPagination::redirectIfOutOfRange($galleries)) {
+            return $redirect;
+        }
+
         return view('media.index', [
             'viewMode' => 'galleries',
             'galleries' => $galleries,
-            'keyword' => (string) $request->query('q', ''),
+            'keyword' => $this->queryString($request, 'q'),
+            'selectedTag' => $this->queryString($request, 'tag'),
         ]);
     }
 
-    private function allPhotosView(Request $request): View
+    private function allPhotosView(Request $request): View|RedirectResponse
     {
-        $type = $request->query('type');
-        $canManageArchived = $request->user()?->isSystemAdmin() ?? false;
+        $type = $this->queryString($request, 'type');
+        $user = $request->user();
+        $canManageArchived = Gate::allows('viewArchived', MediaResource::class);
+        $showingArchived = $canManageArchived
+            && $user !== null
+            && $request->query('status') === 'archived';
 
         $resources = MediaResource::query()
             ->with('uploader')
             ->notMissing()
-            ->when(! ($canManageArchived && $request->query('status') === 'archived'),
-                fn ($q) => $q->active(),
-                fn ($q) => $q->where('status', MediaStatus::Archived->value))
-            ->search($request->query('q'))
+            ->when($showingArchived,
+                fn ($q) => $q->archived()->manageableBy($user),
+                fn ($q) => $q->active())
+            ->search($this->queryString($request, 'q'))
+            ->tagged($this->queryString($request, 'tag'))
             ->when(in_array($type, ['image', 'video', 'other'], true),
                 fn ($q) => $q->where('type', $type))
             ->latest()
+            ->orderByDesc('id')
             ->paginate(24)
             ->withQueryString();
+
+        if ($redirect = LibraryPagination::redirectIfOutOfRange($resources)) {
+            return $redirect;
+        }
 
         return view('media.index', [
             'viewMode' => 'photos',
             'resources' => $resources,
-            'keyword' => (string) $request->query('q', ''),
+            'keyword' => $this->queryString($request, 'q'),
+            'selectedTag' => $this->queryString($request, 'tag'),
             'type' => $type,
             'types' => MediaType::cases(),
-            'showingArchived' => $canManageArchived && $request->query('status') === 'archived',
+            'canManageArchived' => $canManageArchived,
+            'showingArchived' => $showingArchived,
         ]);
+    }
+
+    private function queryString(Request $request, string $key): string
+    {
+        $value = $request->query($key);
+
+        return is_string($value) ? trim($value) : '';
+    }
+
+    /**
+     * Return null when no listing context was supplied, otherwise the
+     * validated/normalized library URL (or the safe fallback).
+     */
+    private function optionalReturnTo(mixed $value): ?string
+    {
+        if ($value === null || (is_string($value) && trim($value) === '')) {
+            return null;
+        }
+
+        return LibraryNavigation::returnUrl($value);
     }
 
     public function show(Request $request, MediaResource $resource): View
@@ -90,6 +135,7 @@ class MediaLibraryController extends Controller
 
         return view('media.show', [
             'resource' => $resource,
+            'returnTo' => LibraryNavigation::returnUrl($request->query('return_to')),
             'canPreview' => $user !== null && $user->can('preview', $resource),
             'canDownloadOriginal' => $user !== null && $user->can('downloadOriginal', $resource),
             'canDownloadWatermarked' => $user !== null && $user->can('downloadWatermarked', $resource),
@@ -97,35 +143,48 @@ class MediaLibraryController extends Controller
         ]);
     }
 
-    public function edit(MediaResource $resource): View
+    public function edit(Request $request, MediaResource $resource): View
     {
         Gate::authorize('manage', $resource);
 
-        return view('media.edit', ['resource' => $resource]);
+        return view('media.edit', [
+            'resource' => $resource,
+            'returnTo' => $this->optionalReturnTo($request->query('return_to')),
+        ]);
     }
 
     public function update(Request $request, MediaResource $resource, AuditLogger $audit): RedirectResponse
     {
         Gate::authorize('manage', $resource);
 
+        // 渐进式编辑器提交数组，传统表单提交 CSV 字符串；按实际类型选择规则，
+        // 避免数组被字符串规则误判，也避免标量被数组规则放过。
+        $tagRules = is_array($request->input('tags'))
+            ? ['tags' => ['nullable', 'array', 'max:12'], 'tags.*' => ['nullable', 'string', 'max:80']]
+            : ['tags' => ['nullable', 'string', 'max:1024']];
+
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:2000'],
-            'tags' => ['nullable', 'string', 'max:300'],
+            ...$tagRules,
         ], [], ['title' => '标题', 'description' => '描述', 'tags' => '标签']);
-
-        $tags = collect(explode(',', (string) ($validated['tags'] ?? '')))
-            ->map(fn ($t) => trim($t))->filter()->unique()->take(12)->values()->all();
 
         $resource->update([
             'title' => $validated['title'],
             'description' => $validated['description'] ?? null,
-            'tags' => $tags ?: null,
+            'tags' => TagList::normalize($validated['tags'] ?? null),
         ]);
 
         $audit->log('media.updated', $request->user(), 'media_resource', (string) $resource->id);
 
-        return redirect()->route('media.show', $resource)->with('status', '素材信息已更新。');
+        $redirectParameters = ['resource' => $resource];
+        $returnTo = $this->optionalReturnTo($request->input('return_to'));
+
+        if ($returnTo !== null) {
+            $redirectParameters['return_to'] = $returnTo;
+        }
+
+        return redirect()->route('media.show', $redirectParameters)->with('status', '素材信息已更新。');
     }
 
     public function toggleArchive(Request $request, MediaResource $resource, AuditLogger $audit): RedirectResponse

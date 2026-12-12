@@ -5,6 +5,7 @@ namespace App\Services\Media;
 use App\Enums\ScanStatus;
 use App\Models\MediaGallery;
 use App\Models\MediaStorageSource;
+use App\Support\TagList;
 use RuntimeException;
 
 class GalleryService
@@ -15,6 +16,9 @@ class GalleryService
 
     public function create(MediaStorageSource $source, array $data): MediaGallery
     {
+        // 先校验标签，避免创建目录后才因标签非法而失败。
+        $tags = TagList::normalize($data['tags'] ?? null);
+
         if ($source->is_read_only) {
             throw new RuntimeException('只读存储源无法创建图库目录。');
         }
@@ -50,7 +54,7 @@ class GalleryService
             'relative_path' => $relativePath,
             'name' => $data['name'],
             'description' => $data['description'] ?? null,
-            'tags' => $this->normalizeTags($data['tags'] ?? null),
+            'tags' => $tags,
             'event_started_at' => $data['event_started_at'] ?? null,
             'event_ended_at' => $data['event_ended_at'] ?? null,
             'is_managed' => true,
@@ -63,6 +67,9 @@ class GalleryService
 
     public function update(MediaGallery $gallery, array $data): MediaGallery
     {
+        // 先校验标签，任何非法输入都不会留下部分修改。
+        $tags = array_key_exists('tags', $data) ? TagList::normalize($data['tags']) : null;
+
         if (isset($data['name'])) {
             $gallery->name = $data['name'];
         }
@@ -70,7 +77,7 @@ class GalleryService
             $gallery->description = $data['description'];
         }
         if (array_key_exists('tags', $data)) {
-            $gallery->tags = $this->normalizeTags($data['tags']);
+            $gallery->tags = $tags;
         }
         if (array_key_exists('event_started_at', $data)) {
             $gallery->event_started_at = $data['event_started_at'];
@@ -202,34 +209,5 @@ class GalleryService
         }
 
         return false;
-    }
-
-    private function normalizeTags(mixed $tags): ?array
-    {
-        if ($tags === null || $tags === '') {
-            return null;
-        }
-
-        if (is_string($tags)) {
-            $tags = collect(explode(',', $tags))
-                ->map(fn ($t) => trim($t))
-                ->filter()
-                ->unique()
-                ->take(12)
-                ->values()
-                ->all();
-        }
-
-        if (is_array($tags)) {
-            $tags = collect($tags)
-                ->map(fn ($t) => trim((string) $t))
-                ->filter()
-                ->unique()
-                ->take(12)
-                ->values()
-                ->all();
-        }
-
-        return $tags === [] ? null : $tags;
     }
 }

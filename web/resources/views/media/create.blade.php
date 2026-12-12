@@ -85,9 +85,7 @@
                         @error('description')<p class="form-error">{{ $message }}</p>@enderror
                     </div>
 
-                    <x-field name="tags" label="标签（可选，英文逗号分隔）" :value="old('tags')"
-                             placeholder="校运会, 开幕式, 2026" :maxlength="300"
-                             hint="最多 12 个标签，用于检索。" />
+                    <x-tag-input name="tags" :value="old('tags')" />
 
                     <button type="submit" class="btn-primary w-full" :disabled="submitting">
                         <span x-show="!submitting">上传到图库</span>
