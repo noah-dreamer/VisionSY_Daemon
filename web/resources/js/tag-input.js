@@ -85,7 +85,6 @@ function enhance(source) {
   draft.autocomplete = 'off';
   draft.setAttribute('enterkeyhint', 'enter');
   if (ariaLabel) draft.setAttribute('aria-label', ariaLabel);
-  draft.required = required;
   draft.disabled = disabled;
   draft.readOnly = readOnly;
 
@@ -193,6 +192,10 @@ function enhance(source) {
       fragment.append(chip);
     });
     chips.replaceChildren(fragment);
+    // The draft is unnamed, so a static `required` would keep blocking the
+    // form after tags exist (and the pending draft would be ignored during
+    // native validation). Require it only while there is nothing to submit.
+    draft.required = required && api.tags.length === 0;
     status.textContent = `已添加 ${api.tags.length}/${MAX_TAGS} 个标签`;
   }
 
@@ -311,8 +314,9 @@ function enhance(source) {
     commit();
   });
 
-  draft.addEventListener('blur', () => { commit(); });
-
+  // Do not commit on blur: committing during mousedown re-renders the chips
+  // and can move a submit/upload control out from under the pointer, losing
+  // the click. The draft stays pending until Enter, a delimiter, or submit.
   const form = source.form;
   if (form) {
     let controllers = formControllers.get(form);
