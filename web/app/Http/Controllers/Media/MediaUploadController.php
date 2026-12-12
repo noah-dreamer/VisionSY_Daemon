@@ -50,11 +50,16 @@ class MediaUploadController extends Controller
 
         $maxKb = ((int) config('visionsy.media.max_upload_mb', 512)) * 1024;
 
+        // 传统表单提交 CSV 字符串，渐进式编辑器可能提交数组；按实际类型选择规则。
+        $tagRules = is_array($request->input('tags'))
+            ? ['tags' => ['nullable', 'array', 'max:12'], 'tags.*' => ['nullable', 'string', 'max:80']]
+            : ['tags' => ['nullable', 'string', 'max:1024']];
+
         $validated = $request->validate([
             'file' => ['required', 'file', "max:{$maxKb}"],
             'title' => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:2000'],
-            'tags' => ['nullable', 'string', 'max:300'],
+            ...$tagRules,
             'storage_source_id' => ['nullable', 'integer', 'exists:media_storage_sources,id'],
             'gallery_id' => ['nullable', 'integer', 'exists:media_galleries,id'],
         ], [], ['file' => '文件', 'title' => '标题', 'description' => '描述', 'tags' => '标签']);

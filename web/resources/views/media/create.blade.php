@@ -18,14 +18,14 @@
                 </p>
 
                 <form method="POST" action="{{ route('media.store') }}" enctype="multipart/form-data" class="mt-7 space-y-5"
-                      x-data="{ ...mediaUpload(), selectedSource: @js((string) old('storage_source_id', $sources->first()?->id)) }" @submit="submitting = true">
+                      x-data="{ ...mediaUpload() }" @submit="submitting = true">
                     @csrf
 
                     @if($sources->isNotEmpty() && $galleries->isNotEmpty())
                     <div>
                         <label for="storage_source_id" class="form-label">存储源</label>
                         <select id="storage_source_id" name="storage_source_id"
-                                class="form-input" required x-model="selectedSource" @change="$refs.gallery.value = ''">
+                                class="form-input" required>
                             <option value="">-- 请选择 --</option>
                             @foreach($sources as $src)
                                 <option value="{{ $src->id }}" {{ old('storage_source_id', $sources->first()?->id) == $src->id ? 'selected' : '' }}>
@@ -39,10 +39,11 @@
                     <div>
                         <label for="gallery_id" class="form-label">图库</label>
                         <select id="gallery_id" name="gallery_id" x-ref="gallery"
+                                data-filtered-by="storage_source_id"
                                 class="form-input" required>
                             <option value="">-- 请选择 --</option>
                             @foreach($galleries as $gal)
-                                <option value="{{ $gal->id }}" data-source="{{ $gal->storage_source_id }}" x-show="selectedSource == {{ $gal->storage_source_id }}"
+                                <option value="{{ $gal->id }}" data-source="{{ $gal->storage_source_id }}" data-filter-value="{{ $gal->storage_source_id }}"
                                     {{ old('gallery_id') == $gal->id ? 'selected' : '' }}>
                                     {{ $gal->name }} ({{ $gal->storageSource?->name ?? '#' . $gal->storage_source_id }})
                                 </option>
@@ -85,9 +86,7 @@
                         @error('description')<p class="form-error">{{ $message }}</p>@enderror
                     </div>
 
-                    <x-field name="tags" label="标签（可选，英文逗号分隔）" :value="old('tags')"
-                             placeholder="校运会, 开幕式, 2026" :maxlength="300"
-                             hint="最多 12 个标签，用于检索。" />
+                    <x-tag-input name="tags" :value="old('tags')" />
 
                     <button type="submit" class="btn-primary w-full" :disabled="submitting">
                         <span x-show="!submitting">上传到图库</span>

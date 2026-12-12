@@ -7,11 +7,13 @@
 @endpush
 
 @section('content')
+    @php($returnTo = $returnTo ?? \App\Support\LibraryNavigation::returnUrl(null))
+
     <section class="shell py-12 sm:py-16">
         <div class="mx-auto max-w-5xl space-y-6">
 
             <a
-                href="{{ route('media.index') }}"
+                href="{{ $returnTo ?? route('media.index', ['view' => 'photos']) }}"
                 class="btn-secondary group w-fit"
                 data-media-library-back
             >
@@ -29,7 +31,7 @@
                         d="M10.5 19.5 3 12l7.5-7.5M3 12h18"
                     />
                 </svg>
-                返回媒体库
+                返回浏览结果
             </a>
 
             <div class="card overflow-hidden">
@@ -91,7 +93,7 @@
                     <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                         <div class="min-w-0">
                             <div class="flex flex-wrap items-center gap-2">
-                                <h1 class="text-xl font-semibold tracking-tight text-ink-950">{{ $resource->title }}</h1>
+                                <h1 class="min-w-0 break-words text-xl font-semibold tracking-tight text-ink-950 [overflow-wrap:anywhere]">{{ $resource->title }}</h1>
                                 <x-badge tone="blue">{{ $resource->type->label() }}</x-badge>
                                 @if ($resource->status->value === 'archived')
                                     <x-badge tone="gray">已归档</x-badge>
@@ -101,11 +103,12 @@
                                 <p class="mt-2 prose-muted">{{ $resource->description }}</p>
                             @endif
                             @if ($resource->tagList())
-                                <div class="mt-3 flex flex-wrap gap-1.5">
-                                    @foreach ($resource->tagList() as $tag)
-                                        <a href="{{ route('media.index', ['q' => $tag]) }}" class="badge-gray transition hover:bg-ink-200">{{ $tag }}</a>
-                                    @endforeach
-                                </div>
+                                <x-library.tag-chips
+                                    :tags="$resource->tagList()"
+                                    route-name="media.index"
+                                    :extra-query="['view' => 'photos']"
+                                    label="素材标签"
+                                />
                             @endif
                         </div>
 
@@ -215,7 +218,7 @@
                     @if ($canManage)
                         <div class="flex flex-wrap items-center gap-2 border-t border-ink-100 pt-5">
                             <span class="mr-1 text-xs font-medium uppercase tracking-wider text-ink-400">管理</span>
-                            <a href="{{ route('media.edit', $resource) }}" class="btn-secondary btn-sm">编辑信息</a>
+                            <a href="{{ route('media.edit', ['resource' => $resource, 'return_to' => $returnTo]) }}" class="btn-secondary btn-sm">编辑信息</a>
                             <form method="POST" action="{{ route('media.toggle-archive', $resource) }}">
                                 @csrf
                                 <button type="submit" class="btn-secondary btn-sm">
@@ -239,33 +242,6 @@
 @push('scripts')
 <script type="module">
 import { probeIntranet } from '{{ Vite::asset('resources/js/intranet-probe.js') }}';
-
-const mediaLibraryBackLink = document.querySelector('[data-media-library-back]');
-
-mediaLibraryBackLink?.addEventListener('click', (event) => {
-    if (! document.referrer || window.history.length <= 1) {
-        return;
-    }
-
-    try {
-        const referrerUrl = new URL(document.referrer);
-        const mediaIndexUrl = new URL(mediaLibraryBackLink.href);
-        const normalizePath = (path) => path.replace(/\/+$/, '') || '/';
-
-        const cameFromMediaIndex =
-            referrerUrl.origin === window.location.origin
-            && normalizePath(referrerUrl.pathname) === normalizePath(mediaIndexUrl.pathname);
-
-        if (! cameFromMediaIndex) {
-            return;
-        }
-
-        event.preventDefault();
-        window.history.back();
-    } catch {
-        // URL 无法解析时保留链接原本的媒体库首页回退行为。
-    }
-});
 
 (async () => {
     const isCampus = await probeIntranet();

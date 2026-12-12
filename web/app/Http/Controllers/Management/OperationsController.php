@@ -24,7 +24,7 @@ class OperationsController extends Controller
         return response()->json(['product' => 'visionsy-daemon', 'api_version' => config('management.api_version'),
             'version' => config('management.version'), 'name' => config('management.name'),
             'administrator' => $request->user()->only(['id', 'email', 'display_name']),
-            'capabilities' => ['users', 'groups', 'library', 'tasks', 'audit', 'backups', 'mail'], 'time' => now()->toIso8601String()]);
+            'capabilities' => ['users', 'groups', 'library', 'tasks', 'audit', 'backups', 'mail', 'library_ux_v2'], 'time' => now()->toIso8601String()]);
     }
     public function overview(RuntimeStatus $runtime)
     {
@@ -43,8 +43,27 @@ class OperationsController extends Controller
     }
     public function audit(Request $request)
     {
-        return AuditLog::when($request->query('action'), fn ($q, $s) => $q->where('action', 'like', '%'.$s.'%'))
-            ->when($request->query('actor'), fn ($q, $s) => $q->where('actor_email', 'like', '%'.$s.'%'))->latest('id')->paginate(30);
+        $action = $this->stringFilter($request->query('action'));
+        $actor = $this->stringFilter($request->query('actor'));
+
+        return AuditLog::when($action !== null, function ($q) use ($action) {
+            $q->whereRaw("action LIKE ? ESCAPE '!'", [$this->likePattern($action)]);
+        })->when($actor !== null, function ($q) use ($actor) {
+            $q->whereRaw("actor_email LIKE ? ESCAPE '!'", [$this->likePattern($actor)]);
+        })->latest('id')->paginate(30);
+    }
+    private function stringFilter(mixed $value): ?string
+    {
+        if (! is_string($value)) {
+            return null;
+        }
+        $value = trim($value);
+
+        return $value === '' ? null : $value;
+    }
+    private function likePattern(string $value): string
+    {
+        return '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $value).'%';
     }
     public function tasks()
     {

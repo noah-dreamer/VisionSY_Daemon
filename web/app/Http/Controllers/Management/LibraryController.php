@@ -15,6 +15,7 @@ use App\Services\Media\MediaMountManager;
 use App\Services\Media\MediaStorageService;
 use App\Services\Media\PathResolverService;
 use App\Services\Media\StorageSourceService;
+use App\Support\TagList;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rule;
@@ -33,6 +34,12 @@ class LibraryController extends Controller
     private function audit(Request $request, string $action, string $type, $id): void
     {
         app(AuditLogger::class)->log($action, $request->user(), $type, (string) $id);
+    }
+    private function queryString(Request $request, string $key): string
+    {
+        $value = $request->query($key);
+
+        return is_string($value) ? trim($value) : '';
     }
     public function sources()
     {
@@ -76,19 +83,38 @@ class LibraryController extends Controller
     }
     public function galleries(Request $request)
     {
+        $sourceId = $this->queryString($request, 'source_id');
         $result = MediaGallery::with('storageSource')->withCount('mediaResources')
-            ->when($request->query('source_id'), fn ($q, $id) => $q->where('storage_source_id', $id))
-            ->when($request->query('q'), fn ($q, $search) => $q->where('name', 'like', '%'.$search.'%'))
+            ->when($sourceId !== '', fn ($q) => $q->where('storage_source_id', $sourceId))
+            ->search($this->queryString($request, 'q'))
+            ->tagged($this->queryString($request, 'tag'))
             ->latest('id')->paginate(24);
         return $result;
     }
+    public function showGallery(MediaGallery $gallery)
+    {
+        $gallery->loadMissing(['storageSource', 'coverResource'])->loadCount('mediaResources');
+
+        // 已选封面同样提供短期签名缩略图，避免选择器刷新后图片失联。
+        if ($gallery->coverResource) {
+            $this->resourcePresentation($gallery->coverResource);
+        }
+
+        return response()->json(['data' => $gallery]);
+    }
     public function saveGallery(Request $request, ?MediaGallery $gallery = null)
     {
+        // 管理面板传统调用方仍提交 CSV 字符串；渐进式编辑器可提交标签数组。
+        $tagRules = is_array($request->input('tags'))
+            ? ['tags' => ['nullable', 'array', 'max:12'], 'tags.*' => ['nullable', 'string', 'max:80']]
+            : ['tags' => ['nullable', 'string', 'max:1024']];
+
         $data = $request->validate([
             'storage_source_id' => [$gallery ? 'sometimes' : 'required', 'exists:media_storage_sources,id'],
             'name' => ['required', 'string', 'max:255'],
             'folder_name' => [$gallery ? 'sometimes' : 'required', 'string', 'max:255'],
-            'description' => ['nullable', 'string', 'max:2000'], 'tags' => ['nullable', 'string', 'max:300'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            ...$tagRules,
             'event_started_at' => ['nullable', 'date'], 'event_ended_at' => ['nullable', 'date', 'after_or_equal:event_started_at'],
             'is_visible' => ['boolean'],
             'cover_media_resource_id' => ['nullable', 'integer', Rule::exists('media_resources', 'id')->where('gallery_id', $gallery?->id ?? 0)],
@@ -122,24 +148,52 @@ class LibraryController extends Controller
         $this->audit($request, 'gallery.'.$action, 'media_gallery', $gallery->id);
         return response()->json(['message' => '后台任务已派发。']);
     }
+    /**
+     * 列表与详情共用同一缩略图签名逻辑，避免两处漂移。
+     */
+    private function resourcePresentation(MediaResource $resource): MediaResource
+    {
+        $resource->setAttribute('thumbnail_url', $resource->has_thumb
+            ? URL::temporarySignedRoute('management.thumbnail', now()->addMinutes(3), ['resource' => $resource->id]) : null);
+
+        return $resource;
+    }
     public function resources(Request $request)
     {
-        $result = MediaResource::with('gallery:id,name')->search($request->query('q'))
-            ->when($request->query('gallery_id'), fn ($q, $id) => $q->where('gallery_id', $id))
-            ->when($request->query('derivative_status'), fn ($q, $value) => $q->where('derivative_status', $value))
+        $type = $this->queryString($request, 'type');
+        $status = $this->queryString($request, 'status');
+        $galleryId = $this->queryString($request, 'gallery_id');
+        $derivativeStatus = $this->queryString($request, 'derivative_status');
+
+        $result = MediaResource::with('gallery:id,name')
+            ->search($this->queryString($request, 'q'))
+            ->tagged($this->queryString($request, 'tag'))
+            ->when($galleryId !== '', fn ($q) => $q->where('gallery_id', $galleryId))
+            ->when($derivativeStatus !== '', fn ($q) => $q->where('derivative_status', $derivativeStatus))
+            ->when(in_array($type, ['image', 'video', 'other'], true),
+                fn ($q) => $q->where('type', $type))
+            ->when(in_array($status, ['active', 'archived'], true),
+                fn ($q) => $q->where('status', $status))
             ->latest('id')->paginate(24);
-        $result->through(function ($resource) {
-            $resource->setAttribute('thumbnail_url', $resource->has_thumb
-                ? URL::temporarySignedRoute('management.thumbnail', now()->addMinutes(3), ['resource' => $resource->id]) : null);
-            return $resource;
-        });
+        $result->through(fn ($resource) => $this->resourcePresentation($resource));
+
         return $result;
+    }
+    public function showResource(MediaResource $resource)
+    {
+        $resource->loadMissing('gallery:id,name');
+
+        return response()->json(['data' => $this->resourcePresentation($resource)]);
     }
     public function saveResource(Request $request, MediaResource $resource)
     {
         $data = $request->validate(['title' => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:2000'], 'tags' => ['nullable', 'array', 'max:12'],
-            'tags.*' => ['string', 'max:80'], 'status' => [Rule::in(['active', 'archived'])]]);
+            'tags.*' => ['nullable', 'string', 'max:80'], 'status' => [Rule::in(['active', 'archived'])]]);
+        // 仅在请求显式携带 tags 时改写；缺省时保持既有标签不变。
+        if (array_key_exists('tags', $data)) {
+            $data['tags'] = TagList::normalize($data['tags']);
+        }
         $resource->update($data);
         $this->audit($request, 'media.updated', 'media_resource', $resource->id);
         return response()->json(['message' => '素材已保存。']);

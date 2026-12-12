@@ -3,6 +3,7 @@ import {
     initAutoSubmitFilters,
     initEnhancedSelects,
 } from './enhanced-select';
+import { enhanceTagInputs } from './tag-input';
 
 /* ==========================================================================
    VisionSY 前端交互
@@ -330,6 +331,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initPointerFX();
     initNavToneAwareness();
     initEnhancedSelects();
+    enhanceTagInputs();
     initAutoSubmitFilters();
 });
 

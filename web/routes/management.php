@@ -27,11 +27,13 @@ Route::prefix('management/v1')->middleware(['management_api', 'throttle:300,1,ma
     Route::delete('/sources/{source}', [Library::class, 'deleteSource']);
     Route::post('/sources/{source}/{action}', [Library::class, 'sourceAction'])->whereIn('action', ['scan', 'verify']);
     Route::get('/galleries', [Library::class, 'galleries']);
+    Route::get('/galleries/{gallery}', [Library::class, 'showGallery']);
     Route::post('/galleries', [Library::class, 'saveGallery']);
     Route::put('/galleries/{gallery}', [Library::class, 'saveGallery']);
     Route::delete('/galleries/{gallery}', [Library::class, 'deleteGallery']);
     Route::post('/galleries/{gallery}/{action}', [Library::class, 'galleryAction'])->whereIn('action', ['scan', 'retry-derivatives']);
     Route::get('/resources', [Library::class, 'resources']);
+    Route::get('/resources/{resource}', [Library::class, 'showResource']);
     Route::put('/resources/{resource}', [Library::class, 'saveResource']);
     Route::delete('/resources/{resource}', [Library::class, 'deleteResource']);
     Route::post('/resources/{resource}/retry-derivatives', [Library::class, 'retryResource']);
