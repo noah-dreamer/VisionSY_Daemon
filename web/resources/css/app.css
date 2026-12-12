@@ -267,12 +267,13 @@ textarea.form-input { @apply leading-relaxed; }
 }
 
 .enhanced-select-menu {
-    @apply invisible absolute left-0 z-50 min-w-full overflow-hidden
+    @apply invisible absolute left-0 z-50 w-full overflow-hidden
            rounded-2xl border border-ink-100 bg-white opacity-0
            shadow-xl transition duration-150;
     top: calc(100% + 0.5rem);
-    width: max-content;
-    max-width: min(24rem, calc(100vw - 2rem));
+    /* 宽度跟随 .enhanced-select 容器，而不是 max-content / 视口：
+       长选项换行显示，菜单在展开与关闭（invisible 仍占位）时都不会横向溢出。 */
+    max-width: 100%;
     transform: translateY(-0.25rem) scale(0.985);
     transform-origin: top;
 }

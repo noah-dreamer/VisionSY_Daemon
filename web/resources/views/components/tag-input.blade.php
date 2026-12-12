@@ -36,7 +36,11 @@
         {{ $attributes->merge(['class' => 'form-input']) }}
     >
 
-    <p id="{{ $hintId }}" class="form-hint">回车添加，支持中文逗号；最多12个，每个80字。</p>
+    <p id="{{ $hintId }}" class="form-hint">用逗号或分号分隔，每个标签最多 80 字。</p>
+
+    <noscript>
+        <p class="form-hint">最多 12 个标签，请用逗号分隔。</p>
+    </noscript>
 
     @error($name)
         <p id="{{ $errorId }}" class="form-error">{{ $message }}</p>

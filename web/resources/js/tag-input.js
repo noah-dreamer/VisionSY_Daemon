@@ -193,8 +193,7 @@ function enhance(source) {
       fragment.append(chip);
     });
     chips.replaceChildren(fragment);
-    status.textContent =
-      `${api.tags.length}/${MAX_TAGS} 个标签 · 逗号、分号或回车添加`;
+    status.textContent = `已添加 ${api.tags.length}/${MAX_TAGS} 个标签`;
   }
 
   function sync() {
