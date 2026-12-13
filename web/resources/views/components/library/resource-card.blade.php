@@ -25,10 +25,42 @@
 
     $typeLabel = $resource->type->label();
     $isArchived = $resource->status->value === 'archived';
+    // 选片所需的公开信息：人工署名与有效拍摄日期（校正优先，否则 taken_at）。
+    $publicCredit = trim((string) $resource->credit);
+    $effectiveShotDate = $resource->effectiveShotDate();
+
+    // 第二行只展示有值的拍摄事实，避免与上行有效日期混淆或堆叠占位符。
+    $cardFacts = [];
+
+    if (trim((string) ($resource->venue ?? '')) !== '') {
+        $cardFacts[] = '活动地点：'.trim((string) $resource->venue);
+    }
+
+    $durationSeconds = $resource->duration_seconds !== null
+        ? (int) round((float) $resource->duration_seconds)
+        : 0;
+
+    if ($resource->type->value === 'video' && $durationSeconds > 0) {
+        $cardFacts[] = '时长：'.($durationSeconds >= 3600
+            ? gmdate('H:i:s', $durationSeconds)
+            : gmdate('i:s', $durationSeconds));
+    }
+
+    if ((int) ($resource->width ?? 0) > 0 && (int) ($resource->height ?? 0) > 0) {
+        $cardFacts[] = ((int) $resource->width).'×'.((int) $resource->height);
+    }
+
+    if ((int) ($resource->size_bytes ?? 0) > 0) {
+        $cardFacts[] = $resource->humanSize();
+    }
 @endphp
 
-<article class="card card-hover group flex min-w-0 flex-col overflow-hidden" aria-labelledby="{{ $titleId }}">
+<article class="card card-hover group flex min-w-0 flex-col overflow-hidden"
+         aria-labelledby="{{ $titleId }}"
+         data-media-library-card
+         data-media-library-resource-id="{{ $resource->id }}">
     <a href="{{ $resourceUrl }}"
+       data-media-library-card-link="cover"
        class="relative block aspect-[4/3] min-w-0 overflow-hidden bg-ink-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60 focus-visible:ring-inset">
         @if ($resource->has_thumb)
             <img src="{{ route('media.thumb', $resource) }}"
@@ -63,18 +95,31 @@
     <div class="flex min-w-0 flex-1 flex-col p-4">
         <h3 id="{{ $titleId }}" class="min-w-0">
             <a href="{{ $resourceUrl }}"
+               data-media-library-card-link="title"
                class="break-words text-sm font-semibold text-ink-950 [overflow-wrap:anywhere] transition hover:text-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60 focus-visible:ring-offset-2">
                 {{ $resource->title }}
             </a>
         </h3>
 
-        @if ($inGallery)
-            <p class="mt-1 truncate text-xs text-ink-500">
-                {{ ($resource->taken_at ?? $resource->created_at)->format('Y-m-d') }} · {{ $resource->humanSize() }}
+        @if ($publicCredit !== '' || $effectiveShotDate !== null)
+            <p class="mt-1 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-ink-500">
+                @if ($publicCredit !== '')
+                    <span class="min-w-0 truncate" title="署名：{{ $publicCredit }}">署名：{{ $publicCredit }}</span>
+                @endif
+                @if ($publicCredit !== '' && $effectiveShotDate !== null)
+                    <span aria-hidden="true">·</span>
+                @endif
+                @if ($effectiveShotDate !== null)
+                    <time datetime="{{ $effectiveShotDate->format('Y-m-d') }}">{{ $effectiveShotDate->format('Y-m-d') }}</time>
+                @endif
             </p>
-        @else
-            <p class="mt-1 truncate text-xs text-ink-500" title="{{ $resource->uploader?->display_name ?? '—' }} · {{ $resource->created_at->format('Y-m-d') }} · {{ $resource->humanSize() }}">
-                {{ $resource->uploader?->display_name ?? '—' }} · {{ $resource->created_at->format('Y-m-d') }} · {{ $resource->humanSize() }}
+        @endif
+
+        @if ($cardFacts !== [])
+            <p class="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-500">
+                @foreach ($cardFacts as $fact)
+                    <span class="min-w-0 max-w-full break-words [overflow-wrap:anywhere]">{{ $fact }}</span>
+                @endforeach
             </p>
         @endif
 

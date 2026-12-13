@@ -38,6 +38,8 @@ class MediaStorageService
     {
         // 先校验标签：任何非法标签都必须在写文件或写库之前失败。
         $tags = TagList::normalize($meta['tags'] ?? null);
+        $watermarkPosition = CornerWatermarkRenderer::normalizePosition($meta['watermark_position'] ?? null);
+        $watermarkText = CornerWatermarkRenderer::storedText($meta['watermark_text'] ?? null);
 
         $sourceId = $meta['storage_source_id'] ?? null;
         $galleryId = $meta['gallery_id'] ?? null;
@@ -109,6 +111,10 @@ class MediaStorageService
         $attributes = [
             'title' => $meta['title'],
             'description' => $meta['description'] ?? null,
+            // 公开元数据只随本次上传的显式输入写入，绝不从上传者/路径/GPS 推断。
+            'credit' => self::trimmedOrNull($meta['credit'] ?? null),
+            'venue' => self::trimmedOrNull($meta['venue'] ?? null),
+            'shot_date' => $meta['shot_date'] ?? null,
             'tags' => $tags,
             'type' => $type,
             'status' => MediaStatus::Active,
@@ -129,6 +135,8 @@ class MediaStorageService
             'has_preview' => false,
             'uploaded_by' => $uploader->id,
             'is_system_managed' => true,
+            'watermark_position' => $watermarkPosition,
+            'watermark_text' => $watermarkText,
             'derivative_status' => DerivativeStatus::Pending->value,
             'derivative_attempts' => 0,
         ];
@@ -138,7 +146,9 @@ class MediaStorageService
         ], $attributes);
         if (! $resource->wasRecentlyCreated) {
             $resource->update(array_intersect_key($attributes, array_flip([
-                'title', 'description', 'tags', 'uploaded_by', 'original_name', 'is_system_managed',
+                'title', 'description', 'credit', 'venue', 'shot_date',
+                'tags', 'uploaded_by', 'original_name', 'is_system_managed',
+                'watermark_position', 'watermark_text',
             ])));
         }
         $gallery->update(['media_count' => $gallery->mediaResources()->notMissing()->count()]);
@@ -155,6 +165,18 @@ class MediaStorageService
         ProcessNewUpload::dispatch($resource->id);
 
         return $resource;
+    }
+
+    /** 公开文本字段规范化：仅保留非空白的手工输入。 */
+    private static function trimmedOrNull(mixed $value): ?string
+    {
+        if (! is_string($value)) {
+            return null;
+        }
+
+        $value = trim($value);
+
+        return $value === '' ? null : $value;
     }
 
     private function defaultUploadSource(): MediaStorageSource
@@ -186,6 +208,8 @@ class MediaStorageService
     {
         // 先校验标签：任何非法标签都必须在写文件或写库之前失败。
         $tags = TagList::normalize($meta['tags'] ?? null);
+        $watermarkPosition = CornerWatermarkRenderer::normalizePosition($meta['watermark_position'] ?? null);
+        $watermarkText = CornerWatermarkRenderer::storedText($meta['watermark_text'] ?? null);
 
         $ext = strtolower($file->getClientOriginalExtension() ?: $file->extension() ?: 'bin');
         $ext = preg_replace('/[^a-z0-9]/', '', $ext) ?: 'bin';
@@ -219,6 +243,8 @@ class MediaStorageService
                     $frameSource,
                     $this->disk()->path("media/{$dir}/thumb.jpg"),
                     $this->disk()->path("media/{$dir}/preview.jpg"),
+                    $watermarkPosition,
+                    $watermarkText,
                 );
                 if ($type === MediaType::Image) {
                     $width = $dim['width'];
@@ -232,6 +258,9 @@ class MediaStorageService
         $resource = MediaResource::create([
             'title' => $meta['title'],
             'description' => $meta['description'] ?? null,
+            'credit' => self::trimmedOrNull($meta['credit'] ?? null),
+            'venue' => self::trimmedOrNull($meta['venue'] ?? null),
+            'shot_date' => $meta['shot_date'] ?? null,
             'tags' => $tags,
             'type' => $type,
             'status' => MediaStatus::Active,
@@ -252,6 +281,8 @@ class MediaStorageService
             'has_preview' => $hasDerivatives,
             'uploaded_by' => $uploader->id,
             'is_system_managed' => true,
+            'watermark_position' => $watermarkPosition,
+            'watermark_text' => $watermarkText,
         ]);
 
         $this->audit->log('media.uploaded', $uploader, 'media_resource', (string) $resource->id, [

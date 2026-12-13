@@ -32,6 +32,8 @@
 
                     <x-field name="title" label="标题" :value="old('title', $resource->title)" required :maxlength="120" />
 
+                    @include('media._public-metadata-fields', ['resource' => $resource])
+
                     <div>
                         <label for="description" class="form-label">描述</label>
                         <textarea id="description" name="description" rows="3" maxlength="2000"

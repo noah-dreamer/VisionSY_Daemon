@@ -148,11 +148,11 @@
                     :show-type="true"
                     :hidden="$photoBaseQuery"
                     :reset-url="$photoResetUrl"
-                    scope-hint="搜索范围：全部素材（标题、描述、素材标签、文件名与相机）；关键词与标签为精确组合筛选。"
+                    scope-hint="搜索范围：全部素材（标题、描述、素材标签、文件名与相机；另可按署名、活动地点或拍摄日期，如 2026-10-08 查找）；关键词与标签为组合筛选，标签为精确匹配。"
                     id-prefix="media-asset-filters"
                     form-label="搜索全部素材"
                     search-label="搜索素材"
-                    search-placeholder="搜索标题、描述、标签或文件名…"
+                    search-placeholder="搜索标题、描述、标签、文件名、署名、地点或日期（如 2026-10-08）…"
                     tag-label="素材标签（精确匹配）"
                     tag-placeholder="输入完整素材标签…"
                 />

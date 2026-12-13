@@ -10,6 +10,7 @@ use App\Models\MediaResource;
 use App\Models\MediaStorageSource;
 use App\Services\AuditLogger;
 use App\Services\Media\DerivativeVariant;
+use App\Services\Media\GalleryCoverService;
 use App\Services\Media\GalleryService;
 use App\Services\Media\MediaMountManager;
 use App\Services\Media\MediaStorageService;
@@ -84,18 +85,28 @@ class LibraryController extends Controller
     public function galleries(Request $request)
     {
         $sourceId = $this->queryString($request, 'source_id');
-        $result = MediaGallery::with('storageSource')->withCount('mediaResources')
+        $result = MediaGallery::with(['storageSource', 'coverResource'])->withCount('mediaResources')
             ->when($sourceId !== '', fn ($q) => $q->where('storage_source_id', $sourceId))
             ->search($this->queryString($request, 'q'))
             ->tagged($this->queryString($request, 'tag'))
             ->latest('id')->paginate(24);
+        app(GalleryCoverService::class)->decorate(
+            $result->getCollection(),
+            fn (int $resourceId): string => $this->coverThumbnailUrl($resourceId)
+        );
+
         return $result;
     }
     public function showGallery(MediaGallery $gallery)
     {
         $gallery->loadMissing(['storageSource', 'coverResource'])->loadCount('mediaResources');
+        app(GalleryCoverService::class)->decorate(
+            [$gallery],
+            fn (int $resourceId): string => $this->coverThumbnailUrl($resourceId)
+        );
 
         // 已选封面同样提供短期签名缩略图，避免选择器刷新后图片失联。
+        // 失效的手动封面已由 GalleryCoverService 从响应中移除。
         if ($gallery->coverResource) {
             $this->resourcePresentation($gallery->coverResource);
         }
@@ -117,11 +128,28 @@ class LibraryController extends Controller
             ...$tagRules,
             'event_started_at' => ['nullable', 'date'], 'event_ended_at' => ['nullable', 'date', 'after_or_equal:event_started_at'],
             'is_visible' => ['boolean'],
-            'cover_media_resource_id' => ['nullable', 'integer', Rule::exists('media_resources', 'id')->where('gallery_id', $gallery?->id ?? 0)],
+            'cover_media_resource_id' => ['nullable', 'integer'],
+        ], [
+            'cover_media_resource_id.integer' => '封面素材编号格式不正确。',
         ]);
+        if (array_key_exists('cover_media_resource_id', $data)) {
+            // 显式 null 才清空；显式非空必须是本图库中可用的素材，否则返回
+            // 422 字段错误且不写入任何数据，避免静默丢失旧封面。
+            // 字段缺省时保留原有封面。
+            $data['cover_media_resource_id'] = app(GalleryCoverService::class)
+                ->validatedManualResourceId($gallery, $data['cover_media_resource_id']);
+        }
         $service = app(GalleryService::class);
         $saved = $this->run(fn () => $gallery ? $service->update($gallery, $data)
             : $service->create(MediaStorageSource::findOrFail($data['storage_source_id']), $data));
+        $saved->loadMissing(['storageSource', 'coverResource'])->loadCount('mediaResources');
+        app(GalleryCoverService::class)->decorate(
+            [$saved],
+            fn (int $resourceId): string => $this->coverThumbnailUrl($resourceId)
+        );
+        if ($saved->coverResource) {
+            $this->resourcePresentation($saved->coverResource);
+        }
         $this->audit($request, 'gallery.saved', 'media_gallery', $saved->id);
         return response()->json(['message' => '图库已保存。', 'data' => $saved]);
     }
@@ -154,9 +182,13 @@ class LibraryController extends Controller
     private function resourcePresentation(MediaResource $resource): MediaResource
     {
         $resource->setAttribute('thumbnail_url', $resource->has_thumb
-            ? URL::temporarySignedRoute('management.thumbnail', now()->addMinutes(3), ['resource' => $resource->id]) : null);
+            ? $this->coverThumbnailUrl((int) $resource->id) : null);
 
         return $resource;
+    }
+    private function coverThumbnailUrl(int $resourceId): string
+    {
+        return URL::temporarySignedRoute('management.thumbnail', now()->addMinutes(3), ['resource' => $resourceId]);
     }
     public function resources(Request $request)
     {
@@ -189,10 +221,20 @@ class LibraryController extends Controller
     {
         $data = $request->validate(['title' => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:2000'], 'tags' => ['nullable', 'array', 'max:12'],
-            'tags.*' => ['nullable', 'string', 'max:80'], 'status' => [Rule::in(['active', 'archived'])]]);
+            'tags.*' => ['nullable', 'string', 'max:80'], 'status' => [Rule::in(['active', 'archived'])],
+            ...MediaResource::publicMetadataRules()]);
         // 仅在请求显式携带 tags 时改写；缺省时保持既有标签不变。
         if (array_key_exists('tags', $data)) {
             $data['tags'] = TagList::normalize($data['tags']);
+        }
+        // 公开字段同理：缺省保留，显式 null / 空字符串清空。
+        foreach (['credit', 'venue', 'shot_date'] as $field) {
+            if (! array_key_exists($field, $data)) {
+                continue;
+            }
+
+            $value = is_string($data[$field]) ? trim($data[$field]) : $data[$field];
+            $data[$field] = $value === '' ? null : $value;
         }
         $resource->update($data);
         $this->audit($request, 'media.updated', 'media_resource', $resource->id);

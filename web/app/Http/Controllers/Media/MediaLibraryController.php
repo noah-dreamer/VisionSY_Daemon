@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\MediaGallery;
 use App\Models\MediaResource;
 use App\Services\AuditLogger;
+use App\Services\Media\GalleryCoverService;
 use App\Services\Media\MediaStorageService;
 use App\Support\LibraryNavigation;
 use App\Support\LibraryPagination;
@@ -58,6 +59,11 @@ class MediaLibraryController extends Controller
         if ($redirect = LibraryPagination::redirectIfOutOfRange($galleries)) {
             return $redirect;
         }
+
+        app(GalleryCoverService::class)->decorate(
+            $galleries->getCollection(),
+            fn (int $resourceId): string => route('media.thumb', ['resource' => $resourceId])
+        );
 
         return view('media.index', [
             'viewMode' => 'galleries',
@@ -167,13 +173,29 @@ class MediaLibraryController extends Controller
             'title' => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:2000'],
             ...$tagRules,
-        ], [], ['title' => '标题', 'description' => '描述', 'tags' => '标签']);
+            ...MediaResource::publicMetadataRules(),
+        ], [], [
+            'title' => '标题', 'description' => '描述', 'tags' => '标签',
+            'credit' => '署名', 'venue' => '活动地点', 'shot_date' => '校正拍摄日期',
+        ]);
 
-        $resource->update([
+        $attributes = [
             'title' => $validated['title'],
             'description' => $validated['description'] ?? null,
             'tags' => TagList::normalize($validated['tags'] ?? null),
-        ]);
+        ];
+
+        // 请求未携带的公开字段保持原值；显式空字符串 / null 表示清空。
+        foreach (['credit', 'venue', 'shot_date'] as $field) {
+            if (! array_key_exists($field, $validated)) {
+                continue;
+            }
+
+            $value = is_string($validated[$field]) ? trim($validated[$field]) : $validated[$field];
+            $attributes[$field] = $value === '' ? null : $value;
+        }
+
+        $resource->update($attributes);
 
         $audit->log('media.updated', $request->user(), 'media_resource', (string) $resource->id);
 

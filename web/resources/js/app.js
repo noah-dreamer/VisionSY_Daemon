@@ -3,6 +3,7 @@ import {
     initAutoSubmitFilters,
     initEnhancedSelects,
 } from './enhanced-select';
+import { initLibraryPosition } from './library-position';
 import { enhanceTagInputs } from './tag-input';
 
 /* ==========================================================================
@@ -333,6 +334,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initEnhancedSelects();
     enhanceTagInputs();
     initAutoSubmitFilters();
+    initLibraryPosition();
 });
 
 

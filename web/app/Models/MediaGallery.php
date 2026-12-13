@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\MediaStatus;
 use App\Enums\ScanStatus;
 use App\Services\Media\PathResolverService;
 use Illuminate\Database\Eloquent\Builder;
@@ -58,6 +59,21 @@ class MediaGallery extends Model
     public function mediaResources(): HasMany
     {
         return $this->hasMany(MediaResource::class, 'gallery_id');
+    }
+
+    /**
+     * 手动封面是否可作为本图库封面展示。
+     *
+     * 必须同时满足：属于本图库、状态正常、未被标记丢失、已有缩略图。
+     * 任一条件不满足时都应回退到自动封面，避免归档 / 缺失 / 跨图库资源露出。
+     */
+    public function acceptsCoverResource(MediaResource $resource): bool
+    {
+        return $resource->gallery_id !== null
+            && (int) $resource->gallery_id === (int) $this->getKey()
+            && $resource->status === MediaStatus::Active
+            && ! $resource->isMissing()
+            && (bool) $resource->has_thumb;
     }
 
     public function scopeVisible($query)

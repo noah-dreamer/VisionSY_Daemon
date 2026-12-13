@@ -7,6 +7,7 @@ use App\Jobs\Media\ScanMediaGallery;
 use App\Models\MediaGallery;
 use App\Models\MediaStorageSource;
 use App\Services\AuditLogger;
+use App\Services\Media\GalleryCoverService;
 use App\Services\Media\GalleryService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -56,7 +57,16 @@ class GalleryController extends Controller
             'event_started_at' => ['nullable', 'date'],
             'event_ended_at' => ['nullable', 'date', 'after_or_equal:event_started_at'],
             'is_visible' => ['boolean'],
+            'cover_media_resource_id' => ['nullable', 'integer'],
+        ], [
+            'cover_media_resource_id.integer' => '封面素材编号格式不正确。',
         ]);
+
+        if (array_key_exists('cover_media_resource_id', $validated)) {
+            // 新图库尚无可用素材；显式非空即不合格。显式 null 不写入任何封面。
+            $validated['cover_media_resource_id'] = app(GalleryCoverService::class)
+                ->validatedManualResourceId(null, $validated['cover_media_resource_id']);
+        }
 
         $source = MediaStorageSource::findOrFail($validated['storage_source_id']);
         $gallery = $service->create($source, $validated);
@@ -86,8 +96,17 @@ class GalleryController extends Controller
             'event_started_at' => ['nullable', 'date'],
             'event_ended_at' => ['nullable', 'date', 'after_or_equal:event_started_at'],
             'is_visible' => ['boolean'],
-            'cover_media_resource_id' => ['nullable', 'exists:media_resources,id'],
+            'cover_media_resource_id' => ['nullable', 'integer'],
+        ], [
+            'cover_media_resource_id.integer' => '封面素材编号格式不正确。',
         ]);
+
+        if (array_key_exists('cover_media_resource_id', $validated)) {
+            // 显式 null 才清空；显式非空但不属于本图库、已归档、缺失或无缩略图
+            // 时返回字段校验错误，且本次其它修改也不会落库。字段缺省时保留原封面。
+            $validated['cover_media_resource_id'] = app(GalleryCoverService::class)
+                ->validatedManualResourceId($gallery, $validated['cover_media_resource_id']);
+        }
 
         $service->update($gallery, $validated);
 

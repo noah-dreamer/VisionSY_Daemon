@@ -6,6 +6,7 @@ use App\Enums\MediaType;
 use App\Http\Controllers\Controller;
 use App\Models\MediaGallery;
 use App\Models\MediaResource;
+use App\Services\Media\GalleryCoverService;
 use App\Support\LibraryPagination;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,6 +34,11 @@ class GalleryController extends Controller
         if ($redirect = LibraryPagination::redirectIfOutOfRange($galleries)) {
             return $redirect;
         }
+
+        app(GalleryCoverService::class)->decorate(
+            $galleries->getCollection(),
+            fn (int $resourceId): string => route('media.thumb', ['resource' => $resourceId])
+        );
 
         return view('media.galleries.index', [
             'galleries' => $galleries,

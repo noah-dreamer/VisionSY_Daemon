@@ -86,11 +86,11 @@
             :show-type="true"
             :hidden="$filterHidden"
             :reset-url="$resetUrl"
-            scope-hint="搜索范围：图库「{{ $gallery->name }}」内的素材（标题、文件名、相机与素材标签）；标签为精确匹配。"
+            scope-hint="搜索范围：图库「{{ $gallery->name }}」内的素材（标题、文件名、相机与素材标签；另可按署名、活动地点或拍摄日期，如 2026-10-08 查找）；标签为精确匹配。"
             id-prefix="gallery-asset-filters"
             form-label="搜索当前图库中的素材"
             search-label="搜索本图库素材"
-            search-placeholder="搜索标题、文件名或相机…"
+            search-placeholder="搜索标题、文件名、相机、署名、地点或日期（如 2026-10-08）…"
             tag-label="素材标签（精确匹配）"
             tag-placeholder="输入完整素材标签…"
         />
