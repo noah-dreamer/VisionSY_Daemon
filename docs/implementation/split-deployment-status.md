@@ -1,6 +1,6 @@
 > 2026-12-06：旧安装器和旧 Compose 已移除，生产使用 Daemon + Pages；当前步骤见 [生产部署](../../deploy/PRODUCTION.md)。以下为历史记录。
 
-> 历史与兼容参考：当前入口见 [文档导航](../index.md) 与 [分体部署](../../deploy/SPLIT-DEPLOYMENT.md)。Private/Public 版本同步流程已停用；下文保留当时方案和验证记录，不作为当前实施清单。Dashboard 已支持 Pages Functions + KV 云端账号，本地静态模式仍使用浏览器存储。
+> 历史与兼容参考：当前入口见 [文档导航](../index.md) 与 [分体部署](../../deploy/SPLIT-DEPLOYMENT.md)。Private/Public 版本同步流程已停用；下文保留当时方案和验证记录，不作为当前实施清单。当前面板只支持浏览器直连 Daemon。
 
 # 当前架构更新：浏览器直连 daemon
 

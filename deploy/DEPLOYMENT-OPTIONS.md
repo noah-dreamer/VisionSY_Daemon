@@ -1,6 +1,6 @@
 # 更简单的部署方案
 
-统一前提：生产 Dashboard 沿用 Cloudflare Pages + Functions + KV，服务器只处理 Daemon。以下只比较 Daemon 的交付方式。
+生产 Dashboard 由 Cloudflare Pages 托管静态文件，管理员浏览器直接连接 Daemon。以下只比较 Daemon 的交付方式。
 
 | 方案 | 使用方式 | 优点 | 代价 / 状态 |
 | --- | --- | --- | --- |

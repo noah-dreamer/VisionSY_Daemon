@@ -59,7 +59,7 @@ docker compose exec daemon php artisan visionsy:management-key admin@example.com
 
 ## Pages 面板与连接
 
-使用 Dashboard 仓库 README 中的 Git 集成设置、构建命令 `npm run build`、输出 `public`、KV 与两个 secret。不部署 Dashboard Docker。Pages 的 [Git 集成](https://developers.cloudflare.com/pages/configuration/git-integration/)负责自动构建，[Functions KV 绑定](https://developers.cloudflare.com/pages/functions/bindings/#kv-namespaces)用于账号与加密连接同步。
+升级前确认管理员持有有效的 Daemon 管理密钥。先升级 Daemon 并核对数据库迁移，再按 Dashboard 仓库 README 配置 Pages [Git 集成](https://developers.cloudflare.com/pages/configuration/git-integration/)，构建命令为 `npm run build`，输出目录为 `public`。新版仅发布静态文件，无需面板账号、Functions 或 KV。每台设备首次连接需输入服务地址和密钥，旧面板密码不能代替密钥。
 
 面板由管理员浏览器直接连接 Daemon；生产 Daemon 必须提供浏览器可访问的有效 HTTPS，且允许实际面板 Origin。HTTPS 可由现有反向代理终结，Daemon 容器继续提供 HTTP。Pages 不替 Daemon 提供访问隧道，不代理图片与备份。
 
