@@ -7,72 +7,75 @@ export default {
     theme: {
         extend: {
             fontFamily: {
+                // 系统中文字体优先，不额外请求外部字库
                 sans: [
-                    '"Inter"', '"PingFang SC"', '"Hiragino Sans GB"',
+                    '"PingFang SC"', '"Hiragino Sans GB"', '"Noto Sans CJK SC"',
                     '"Microsoft YaHei"', 'system-ui', 'sans-serif',
                 ],
                 // 展示级衬线：大标题用宋体系，带一点校刊 / 画册的手感
                 display: [
-                    '"Noto Serif SC"', '"Songti SC"', '"STSong"',
-                    '"SimSun"', '"Source Han Serif SC"', 'serif',
+                    '"Songti SC"', '"STSong"', '"Noto Serif SC"',
+                    '"Source Han Serif SC"', '"SimSun"', 'serif',
                 ],
-                // 元数据等宽字：取景器 / EXIF 式标注
+                // 元数据等宽字：年鉴页码 / 图注式标注
                 meta: [
-                    'ui-monospace', '"SF Mono"', '"JetBrains Mono"',
+                    'ui-monospace', '"SFMono-Regular"', '"Cascadia Mono"',
                     'Menlo', 'Consolas', 'monospace',
                 ],
             },
             colors: {
-                // 品牌蓝 —— 主色
+                // 深青蓝 —— 主操作与品牌色
                 brand: {
-                    50: '#eef5ff',
-                    100: '#d9e8ff',
-                    200: '#bcd6ff',
-                    300: '#8ebcff',
-                    400: '#5b98ff',
-                    500: '#3576f5',
-                    600: '#1f59e6',
-                    700: '#1845c7',
-                    800: '#193ba0',
-                    900: '#1a377e',
-                    950: '#14224e',
+                    50: '#eff5f4',
+                    100: '#d9e8e5',
+                    200: '#b6d4d0',
+                    300: '#87b7b2',
+                    400: '#559690',
+                    500: '#2f7674',
+                    600: '#155665',
+                    700: '#104651',
+                    800: '#0d3944',
+                    900: '#0c3038',
+                    950: '#061f26',
                 },
-                // 紫色点缀 —— 仅用于细微渐变与高光
-                accent: {
-                    400: '#9d7bff',
-                    500: '#7c5cff',
-                    600: '#6940f0',
-                },
-                // REC 红 —— 只做极小面积的信号色（录制点、悬停强调）
-                signal: {
-                    500: '#e5484d',
-                },
-                // 中性墨色 —— 文本、边框、深色面
+                // 温暖纸白与深墨蓝中性色阶
                 ink: {
-                    50: '#f7f8fa',
-                    100: '#eceef3',
-                    200: '#dce0e8',
-                    300: '#b9c0cf',
-                    400: '#8b94a8',
-                    500: '#646e85',
-                    600: '#4d566c',
-                    700: '#3c4356',
-                    800: '#2b3041',
-                    900: '#1a1e2b',
-                    950: '#0c0f1a',
+                    50: '#f7f6f2',
+                    100: '#efede7',
+                    200: '#e2ded4',
+                    300: '#b8b2a5',
+                    400: '#8d8e85',
+                    500: '#6b6d65',
+                    600: '#545c5c',
+                    700: '#3e4a4e',
+                    800: '#293b44',
+                    900: '#172638',
+                    950: '#0d1a24',
+                },
+                // 朱红 —— 只做卷标、小点与极少量强调
+                signal: {
+                    400: '#d06750',
+                    500: '#bc432e',
+                    600: '#a33625',
+                },
+                // 保留 accent 名称以避免既有页面断色，色相收回到品牌青蓝
+                accent: {
+                    400: '#559690',
+                    500: '#2f7674',
+                    600: '#155665',
                 },
             },
             maxWidth: {
-                shell: '76rem',
+                shell: '80rem',
             },
             borderRadius: {
                 '4xl': '2rem',
             },
             boxShadow: {
-                soft: '0 1px 2px rgb(12 15 26 / 0.04), 0 6px 20px -8px rgb(12 15 26 / 0.10)',
-                card: '0 1px 2px rgb(12 15 26 / 0.05), 0 10px 30px -12px rgb(12 15 26 / 0.14)',
-                lift: '0 1px 2px rgb(12 15 26 / 0.06), 0 18px 50px -16px rgb(12 15 26 / 0.22)',
-                glow: '0 0 0 1px rgb(53 118 245 / 0.10), 0 10px 36px -12px rgb(31 89 230 / 0.45)',
+                soft: '0 1px 2px rgb(23 38 56 / 0.04), 0 8px 24px -18px rgb(23 38 56 / 0.34)',
+                card: '0 1px 2px rgb(23 38 56 / 0.05), 0 16px 42px -26px rgb(23 38 56 / 0.38)',
+                lift: '0 2px 4px rgb(23 38 56 / 0.06), 0 24px 58px -28px rgb(23 38 56 / 0.42)',
+                glow: '0 0 0 1px rgb(21 86 101 / 0.12), 0 12px 34px -18px rgb(21 86 101 / 0.42)',
                 'inner-line': 'inset 0 0 0 1px rgb(255 255 255 / 0.08)',
             },
             keyframes: {

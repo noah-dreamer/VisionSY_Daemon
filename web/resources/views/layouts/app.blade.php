@@ -4,17 +4,17 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="description" content="VisionSY 校园媒体资产管理系统 · 统一归档、分级取用、校园网激活。">
+    <meta name="description" content="@yield('description', 'VisionSY 校园媒体资产管理系统 · 统一归档、分级取用、校园网激活。')">
     <link rel="icon" href="{{ asset('images/brand/favicon.ico') }}?v=1" sizes="any">
     <title>@yield('title', 'VisionSY · 校园媒体资产管理系统')</title>
     @stack('head')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="flex min-h-screen flex-col bg-ink-50 text-ink-900">
-    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[80] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:shadow-lift">跳转到主要内容</a>
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[80] focus:rounded focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:shadow-lift">跳转到主要内容</a>
 
     {{-- 阅读进度条（app.js 更新 --scroll-progress） --}}
-    <div id="scroll-progress" class="fixed inset-x-0 top-0 z-[70] h-[2px] bg-brand-500" aria-hidden="true"></div>
+    <div id="scroll-progress" class="fixed inset-x-0 top-0 z-[70] h-[2px] bg-brand-600" aria-hidden="true"></div>
 
     {{-- 液态玻璃边缘透镜滤镜（Apple Liquid Glass 复刻，方案参照 shuding/liquid-glass、kube.io）。
          仅被 .supports-refraction .nav-bar.liquid-glass-dark 通过 backdrop-filter:url(#liquid-lens) 引用。
@@ -42,6 +42,18 @@
         </defs>
     </svg>
 
+    {{-- 校园实景原图本身带 0.20 透明度；用 alpha 传递函数还原不透明度。
+         只定义滤镜，不改动上方液态玻璃的位移与色散实现；颜色仍由页面遮罩控制。 --}}
+    <svg aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+        <defs>
+            <filter id="campus-print">
+                <feComponentTransfer>
+                    <feFuncA type="linear" slope="4.9"/>
+                </feComponentTransfer>
+            </filter>
+        </defs>
+    </svg>
+
     @php $overHero = trim($__env->yieldContent('over-hero')) === '1'; @endphp
 
     {{-- ==================== 悬浮液态玻璃导航（背景感知自适应亮暗） ==================== --}}
@@ -53,64 +65,103 @@
         {{-- nav-bar 标识顶部导航条（区别于下方移动抽屉）。
              nav-tone-{dark|light} 由 app.js initNavToneAwareness 按背后 section 深浅写入 header，
              --nav-fg / --nav-fg-muted 在 app.css 内据此切换文字与玻璃配色。 --}}
-        <div class="nav-bar liquid-glass-dark mx-auto flex h-12 max-w-shell items-center justify-between px-4 transition-all duration-300 sm:px-5">
+        <div class="nav-bar liquid-glass-dark mx-auto flex h-12 max-w-shell items-center gap-1.5 px-3.5 transition-all duration-300 sm:px-5">
 
-            <a href="{{ route('home') }}" class="group relative z-10 inline-flex items-center gap-2.5">
-                <img src="{{ asset('images/brand/logo.png') }}" class="h-9 w-9 object-contain" alt="VisionSY">
+            <a href="{{ route('home') }}" class="group relative z-10 inline-flex min-h-11 items-center gap-2.5">
+                <img src="{{ asset('images/brand/logo.png') }}" class="nav-logo-paper h-9 w-9 object-contain" alt="VisionSY">
                 <span class="flex flex-col leading-none">
                     <span class="text-[15px] font-semibold tracking-tight text-[color:var(--nav-fg)]">VisionSY</span>
-                    <span class="mt-0.5 hidden font-meta text-[10px] uppercase tracking-[0.14em] text-[color:var(--nav-fg-muted)] sm:block">Campus Media Archive</span>
+                    <span class="mt-1 hidden text-[10px] font-medium tracking-[0.12em] text-[color:var(--nav-fg-muted)] sm:block">校园影像档案</span>
                 </span>
             </a>
 
-            {{-- 桌面操作区：独立液态玻璃胶囊按钮 --}}
-            <nav class="relative z-10 hidden items-center gap-2 sm:flex" aria-label="主导航">
+            {{-- 校名原始文件：深色导航用白色原图，浅色导航用调深版本，只切显示不裁切比例。 --}}
+            <span class="nav-school-mark hidden lg:flex" role="img" aria-label="湖北省武昌实验中学">
+                <img src="{{ asset('images/brand/ssyzx.png') }}" alt="" class="nav-mark-white">
+                <img src="{{ asset('images/brand/ssyzx-dark.png') }}" alt="" class="nav-mark-ink">
+            </span>
+
+            {{-- 桌面操作区：媒体库、指南与身份入口始终可达 --}}
+            <nav class="relative z-10 ml-auto hidden items-center gap-1 md:flex" aria-label="主导航">
+                <a href="{{ route('media.index') }}" class="nav-top-link"
+                   @if (request()->routeIs('media.*')) aria-current="page" @endif>媒体库</a>
+                <a href="{{ route('home') }}#guide" class="nav-top-link">使用指南</a>
                 @auth
-                    <a href="{{ config('visionsy.urls.auth') }}/dashboard"
-                       class="capsule-bar-btn-dark">开始使用</a>
-                    <a href="#" class="capsule-bar-btn-dark">用户指南</a>
+                    <a href="{{ route('dashboard') }}" class="nav-top-link">个人中心</a>
+                    <a href="{{ route('settings.index') }}" class="nav-top-link hidden lg:inline-flex">账号设置</a>
                     <form method="POST" action="{{ route('logout') }}" class="ml-1">
                         @csrf
                         <button type="submit" class="capsule-bar-btn-dark-filled">退出</button>
                     </form>
                 @else
-                    <a href="{{ config('visionsy.urls.auth') }}/login"
-                       class="capsule-bar-btn-dark">登录</a>
-                    <a href="{{ config('visionsy.urls.auth') }}/register"
-                       class="capsule-bar-btn-dark-filled">注册账号</a>
+                    <a href="{{ route('login') }}" class="nav-top-link">登录</a>
+                    <a href="{{ route('register') }}" class="capsule-bar-btn-dark-filled ml-1">注册账号</a>
                 @endauth
             </nav>
 
             {{-- 移动端菜单按钮 --}}
-            <button type="button" class="relative z-10 -mr-1 inline-flex h-10 w-10 items-center justify-center rounded-xl transition text-[color:var(--nav-fg)] hover:bg-white/10 sm:hidden"
-                    @click="menu = !menu" :aria-expanded="menu" aria-label="打开菜单">
+            <button type="button"
+                    class="nav-menu-btn relative z-10 -mr-1 ml-auto inline-flex h-11 w-11 items-center justify-center rounded-lg text-[color:var(--nav-fg)] transition md:hidden"
+                    @click="menu = !menu"
+                    :aria-expanded="menu"
+                    :aria-label="menu ? '关闭菜单' : '打开菜单'"
+                    aria-controls="site-nav-drawer">
                 <svg x-show="!menu" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg>
                 <svg x-show="menu" x-cloak class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg>
             </button>
         </div>
 
-        {{-- 移动端抽屉：独立悬浮玻璃面板 --}}
+        {{-- 移动端抽屉：悬浮玻璃面板，颜色随导航背后的明暗自动切换。 --}}
         <div x-show="menu" x-cloak
+             id="site-nav-drawer"
              x-transition:enter="transition duration-200 ease-out"
              x-transition:enter-start="-translate-y-2 opacity-0"
              x-transition:enter-end="translate-y-0 opacity-100"
              x-transition:leave="transition duration-150 ease-in"
              x-transition:leave-start="translate-y-0 opacity-100"
              x-transition:leave-end="-translate-y-2 opacity-0"
-             class="liquid-glass-dark mx-auto mt-2 max-w-shell rounded-2xl sm:hidden">
-            <nav class="relative z-10 flex flex-col gap-1 p-3" aria-label="移动端导航">
+             class="nav-drawer liquid-glass-dark mx-auto mt-2 max-w-shell rounded-2xl md:hidden">
+            <nav class="relative z-10 flex flex-col gap-0.5 p-3" aria-label="移动端导航">
+                <a href="{{ route('media.index', ['view' => 'photos']) }}" class="nav-drawer-link" @click="menu = false">
+                    <span>全部素材<small>按活动、署名与地点检索全部素材</small></span>
+                    <svg class="h-4 w-4 shrink-0 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+                </a>
+                <a href="{{ route('media.galleries.index') }}" class="nav-drawer-link" @click="menu = false">
+                    <span>图库<small>按主题查看已发布图库</small></span>
+                    <svg class="h-4 w-4 shrink-0 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+                </a>
+                <a href="{{ route('home') }}#guide" class="nav-drawer-link" @click="menu = false">
+                    <span>使用指南<small>注册、激活与检索步骤</small></span>
+                    <svg class="h-4 w-4 shrink-0 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+                </a>
+
+                <div class="nav-drawer-rule" aria-hidden="true"></div>
+
                 @auth
-                    <a href="{{ config('visionsy.urls.auth') }}/dashboard" class="rounded-xl px-3 py-2.5 text-sm font-medium text-white hover:bg-white/10">开始使用</a>
-                    <a href="#" class="rounded-xl px-3 py-2.5 text-sm font-medium text-white hover:bg-white/10">用户指南</a>
+                    <a href="{{ route('dashboard') }}" class="nav-drawer-link" @click="menu = false">
+                        <span>个人中心</span>
+                        <svg class="h-4 w-4 shrink-0 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+                    </a>
+                    <a href="{{ route('settings.index') }}" class="nav-drawer-link" @click="menu = false">
+                        <span>账号设置</span>
+                        <svg class="h-4 w-4 shrink-0 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+                    </a>
                     <form method="POST" action="{{ route('logout') }}" class="mt-1">
                         @csrf
-                        <button type="submit" class="capsule-bar-btn-dark w-full">退出登录</button>
+                        <button type="submit" class="nav-drawer-link w-full text-left">退出登录</button>
                     </form>
                 @else
-                    <a href="{{ route('media.index') }}" class="rounded-xl px-3 py-2.5 text-sm font-medium text-white hover:bg-white/10">媒体库</a>
-                    <a href="{{ config('visionsy.urls.auth') }}/login" class="capsule-bar-btn-dark mt-1 w-full">登录</a>
-                    <a href="{{ config('visionsy.urls.auth') }}/register" class="capsule-bar-btn-dark-filled mt-1 w-full">注册账号</a>
+                    <a href="{{ route('login') }}" class="nav-drawer-cta mt-1" @click="menu = false">登录</a>
+                    <a href="{{ route('register') }}" class="nav-drawer-link mt-1" @click="menu = false">
+                        <span>创建账号</span>
+                        <svg class="h-4 w-4 shrink-0 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
+                    </a>
                 @endauth
+
+                <span class="nav-drawer-mark" role="img" aria-label="湖北省武昌实验中学">
+                    <img src="{{ asset('images/brand/ssyzx.png') }}" alt="" class="nav-mark-white">
+                    <img src="{{ asset('images/brand/ssyzx-dark.png') }}" alt="" class="nav-mark-ink">
+                </span>
             </nav>
         </div>
     </header>

@@ -43,46 +43,61 @@
 
     $selectedType = collect($types)->first(static fn ($typeOption) => $typeOption->value === $type);
     $typeLabel = $selectedType?->label();
+
+    $currentCount = $isGalleries
+        ? (isset($galleries) ? (int) $galleries->total() : 0)
+        : (isset($resources) ? (int) $resources->total() : 0);
+    $currentUnit = $isGalleries ? '个图库' : '项素材';
 @endphp
 
 @section('content')
-    <section class="shell py-6 sm:py-10">
-        <div class="mx-auto max-w-6xl space-y-8">
-
-            {{-- 页头 --}}
-            <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                    <p class="meta-label mb-2">CAMPUS MEDIA LIBRARY</p>
-                    <h1 class="h-page text-ink-950">媒体库</h1>
-                    <p class="mt-2 prose-muted">
-                        统一归档、分级取用。列表与预览均为带水印压缩图，原图按角色权限开放下载。
-                    </p>
+    <div class="library-page" data-nav-tone="light">
+        <section class="library-shell">
+            {{-- 页头：压缩高度，标题与操作先于一切。 --}}
+            <header class="library-masthead">
+                <div class="library-masthead__text">
+                    <h1 class="library-title">媒体库</h1>
                 </div>
+
                 @auth
                     @can('create', App\Models\MediaResource::class)
-                        <a href="{{ route('media.create') }}" class="btn-primary shrink-0">
+                        <a href="{{ route('media.create') }}" class="library-btn library-btn--primary library-masthead__action">
                             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
                             上传素材
                         </a>
                     @endcan
                 @endauth
-            </div>
+            </header>
 
-            {{-- 视图切换：只带 q/tag，丢弃 page、类型与归档状态 --}}
-            <nav class="flex flex-wrap items-center gap-2 sm:gap-3" aria-label="媒体视图">
-                <a href="{{ $galleriesTabUrl }}"
-                   @if ($isGalleries) aria-current="page" @endif
-                   class="inline-flex min-h-10 items-center rounded-lg px-4 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60 focus-visible:ring-offset-2 {{ $isGalleries ? 'bg-brand-600 text-white shadow-sm' : 'bg-ink-100 text-ink-600 hover:bg-ink-200' }}">
-                    <svg class="mr-1.5 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909M3.75 21h16.5A1.5 1.5 0 0 0 21.75 19.5V4.5A1.5 1.5 0 0 0 20.25 3H3.75A1.5 1.5 0 0 0 2.25 4.5v15A1.5 1.5 0 0 0 3.75 21Z"/></svg>
-                    图库
-                </a>
-                <a href="{{ $photosTabUrl }}"
-                   @if (! $isGalleries) aria-current="page" @endif
-                   class="inline-flex min-h-10 items-center rounded-lg px-4 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60 focus-visible:ring-offset-2 {{ ! $isGalleries ? 'bg-brand-600 text-white shadow-sm' : 'bg-ink-100 text-ink-600 hover:bg-ink-200' }}">
-                    <svg class="mr-1.5 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909M3.75 21h16.5A1.5 1.5 0 0 0 21.75 19.5V4.5A1.5 1.5 0 0 0 20.25 3H3.75A1.5 1.5 0 0 0 2.25 4.5v15A1.5 1.5 0 0 0 3.75 21Z"/></svg>
-                    全部素材
-                </a>
-            </nav>
+            {{-- 视图切换：只带 q/tag，丢弃 page、类型与归档状态。 --}}
+            <div class="library-viewbar">
+                <nav class="library-tabs" aria-label="媒体视图">
+                    <a href="{{ $galleriesTabUrl }}"
+                       @if ($isGalleries) aria-current="page" @endif
+                       class="library-tab{{ $isGalleries ? ' is-active' : '' }}">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909M3.75 21h16.5A1.5 1.5 0 0 0 21.75 19.5V4.5A1.5 1.5 0 0 0 20.25 3H3.75A1.5 1.5 0 0 0 2.25 4.5v15A1.5 1.5 0 0 0 3.75 21Z"/></svg>
+                        图库
+                        @if ($isGalleries)
+                            <span class="library-tab__count">{{ number_format($currentCount) }}</span>
+                        @endif
+                    </a>
+                    <a href="{{ $photosTabUrl }}"
+                       @if (! $isGalleries) aria-current="page" @endif
+                       class="library-tab{{ ! $isGalleries ? ' is-active' : '' }}">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909M3.75 21h16.5A1.5 1.5 0 0 0 21.75 19.5V4.5A1.5 1.5 0 0 0 20.25 3H3.75A1.5 1.5 0 0 0 2.25 4.5v15A1.5 1.5 0 0 0 3.75 21Z"/></svg>
+                        全部素材
+                        @if (! $isGalleries)
+                            <span class="library-tab__count">{{ number_format($currentCount) }}</span>
+                        @endif
+                    </a>
+                </nav>
+
+                <p class="library-viewbar__meta">
+                    当前视图 · {{ $isGalleries ? '图库' : '全部素材' }}
+                    <span aria-hidden="true">/</span>
+                    {{ number_format($currentCount) }} {{ $currentUnit }}
+                </p>
+            </div>
 
             @if ($isGalleries)
                 {{-- 图库模式 --}}
@@ -130,12 +145,12 @@
                         />
                     @endif
                 @else
-                    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                    <div class="library-gallery-grid">
                         @foreach ($galleries as $gallery)
                             <x-library.gallery-card :gallery="$gallery" />
                         @endforeach
                     </div>
-                    <div>{{ $galleries->links() }}</div>
+                    <div class="library-pagination">{{ $galleries->links() }}</div>
                 @endif
             @else
                 {{-- 全部素材模式 --}}
@@ -152,35 +167,41 @@
                     id-prefix="media-asset-filters"
                     form-label="搜索全部素材"
                     search-label="搜索素材"
-                    search-placeholder="搜索标题、描述、标签、文件名、署名、地点或日期（如 2026-10-08）…"
+                    search-placeholder="搜索标题、标签、署名、地点或日期…"
                     tag-label="素材标签（精确匹配）"
                     tag-placeholder="输入完整素材标签…"
                 />
 
-                @auth
-                    @if ($canManageArchived)
-                        <div class="flex flex-wrap items-center gap-3 text-sm">
-                            <a href="{{ $normalStatusUrl }}"
-                               class="{{ $showingArchived ? 'text-ink-500 hover:text-ink-900' : 'font-semibold text-brand-600' }}">正常素材</a>
-                            <span class="text-ink-200" aria-hidden="true">|</span>
-                            <a href="{{ $archivedStatusUrl }}"
-                               class="{{ $showingArchived ? 'font-semibold text-brand-600' : 'text-ink-500 hover:text-ink-900' }}">已归档</a>
-                        </div>
-                    @endif
-                @endauth
+                @if (! $resources->isEmpty() || $hasActiveFilters || $canManageArchived)
+                    <div class="library-indexbar">
+                        @if (! $resources->isEmpty() || $hasActiveFilters)
+                            <x-library.results-summary
+                                :total="$resources->total()"
+                                unit="项素材"
+                                :keyword="$keyword"
+                                :selected-tag="$selectedTag"
+                                :type="$type"
+                                :type-label="$typeLabel"
+                                route-name="media.index"
+                                :base-query="$photoBaseQuery"
+                                :reset-url="$photoResetUrl"
+                            />
+                        @endif
 
-                @if (! $resources->isEmpty() || $hasActiveFilters)
-                    <x-library.results-summary
-                        :total="$resources->total()"
-                        unit="项素材"
-                        :keyword="$keyword"
-                        :selected-tag="$selectedTag"
-                        :type="$type"
-                        :type-label="$typeLabel"
-                        route-name="media.index"
-                        :base-query="$photoBaseQuery"
-                        :reset-url="$photoResetUrl"
-                    />
+                        @auth
+                            @if ($canManageArchived)
+                                <nav class="library-archive-nav" aria-label="素材状态">
+                                    <a href="{{ $normalStatusUrl }}"
+                                       @if (! $showingArchived) aria-current="page" @endif
+                                       class="{{ $showingArchived ? '' : 'is-active' }}">正常素材</a>
+                                    <span class="library-archive-nav__divider" aria-hidden="true">|</span>
+                                    <a href="{{ $archivedStatusUrl }}"
+                                       @if ($showingArchived) aria-current="page" @endif
+                                       class="{{ $showingArchived ? 'is-active' : '' }}">已归档</a>
+                                </nav>
+                            @endif
+                        @endauth
+                    </div>
                 @endif
 
                 @if ($resources->isEmpty())
@@ -229,7 +250,7 @@
                         @endguest
                     @endif
                 @else
-                    <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+                    <div class="library-asset-grid">
                         @foreach ($resources as $resource)
                             <x-library.resource-card
                                 :resource="$resource"
@@ -237,16 +258,16 @@
                             />
                         @endforeach
                     </div>
-                    <div>{{ $resources->links() }}</div>
+                    <div class="library-pagination">{{ $resources->links() }}</div>
                 @endif
 
                 @guest
-                    <div class="alert-info">
-                        <svg class="mt-0.5 h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z"/></svg>
-                        <span>当前为游客模式，仅可浏览缩略图。<a href="{{ route('login') }}" class="font-medium text-brand-700 underline underline-offset-2">登录</a>后可查看大图预览并按权限下载素材。</span>
+                    <div class="library-guest-note">
+                        <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z"/></svg>
+                        <span>当前为游客模式，仅可浏览缩略图。<a href="{{ route('login') }}">登录</a>后按账号权限查看预览与下载素材。</span>
                     </div>
                 @endguest
             @endif
-        </div>
-    </section>
+        </section>
+    </div>
 @endsection
