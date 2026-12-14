@@ -47,6 +47,28 @@ class MediaResourcePolicy
         return $this->viewAny($user);
     }
 
+    /**
+     * 查看归档列表（只读能力，不授予任何编辑 / 归档 / 删除权限）。
+     * 仅已激活用户；数据范围由 MediaResource::manageableBy() 收敛：
+     * 系统管理员与可管理全部素材的用户组可见全部，宣传部成员仅见自己上传的。
+     */
+    public function viewArchived(?User $user): bool
+    {
+        if ($user === null || ! $user->isActive()) {
+            return false;
+        }
+
+        if ($user->isSystemAdmin()) {
+            return true;
+        }
+
+        if ($user->mediaGroupFlag('can_manage_media') ?? false) {
+            return true;
+        }
+
+        return $user->role === UserRole::PropagandaMember;
+    }
+
     /** 查看带水印预览大图（RS: w）。 */
     public function preview(?User $user, MediaResource $resource): bool
     {

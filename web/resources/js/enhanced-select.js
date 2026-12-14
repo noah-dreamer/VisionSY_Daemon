@@ -97,6 +97,18 @@ export function initEnhancedSelects() {
         wrapper.appendChild(menu);
 
         const nativeOptions = Array.from(select.options);
+        const filteredBy = select.dataset.filteredBy;
+        const filterSourceSelect = filteredBy
+            ? document.getElementById(filteredBy)
+            : null;
+        const usesOptionFilter = Boolean(filterSourceSelect)
+            && nativeOptions.some(
+                (option) => option.hasAttribute('data-filter-value'),
+            );
+        const originalOptionDisabled = new Map(
+            nativeOptions.map((option) => [option, option.disabled]),
+        );
+        let lastFilterSourceValue = filterSourceSelect?.value ?? '';
 
         nativeOptions.forEach((option, index) => {
             const optionButton = document.createElement('button');
@@ -127,7 +139,7 @@ export function initEnhancedSelects() {
                 </svg>
             `;
 
-            optionLabel.className = 'min-w-0 flex-1 truncate';
+            optionLabel.className = 'min-w-0 flex-1 whitespace-normal break-words';
             optionLabel.textContent = option.textContent.trim();
 
             optionButton.append(indicator, optionLabel);
@@ -222,6 +234,71 @@ export function initEnhancedSelects() {
             trigger.disabled = select.disabled;
         }
 
+        /*
+         * 源 -> 目标 联动：目标 select 用 data-filtered-by 指向控制它的源 select，
+         * 选项用 data-filter-value 声明所属源。不依赖 Alpine 的 x-show，
+         * 因为增强组件复制的是原生 option 的初始可见性，x-show 只改原生 option。
+         * 隐藏项同时 disabled，键盘方向键 / Enter 与原生提交都触及不到。
+         */
+        function applySourceFilter({ resetInvalidSelection = false } = {}) {
+            if (!usesOptionFilter) return;
+
+            const sourceValue = filterSourceSelect.value;
+            const isVisible = (option) => {
+                if (!option.hasAttribute('data-filter-value')) return true;
+
+                return sourceValue !== ''
+                    && option.dataset.filterValue === sourceValue;
+            };
+            /* 先取快照：下面会改写 option.disabled，避免依赖改写后的 selected 状态。 */
+            const selectedOption = select.selectedIndex >= 0
+                ? select.options[select.selectedIndex]
+                : null;
+            const selectedIsHidden = Boolean(
+                selectedOption && !isVisible(selectedOption),
+            );
+
+            nativeOptions.forEach((option, index) => {
+                const visible = isVisible(option);
+
+                option.hidden = !visible;
+                option.disabled = !visible
+                    || originalOptionDisabled.get(option);
+
+                const optionButton = optionButtons[index];
+
+                optionButton.hidden = !visible;
+                optionButton.style.display = visible ? '' : 'none';
+                optionButton.disabled = !visible
+                    || originalOptionDisabled.get(option);
+            });
+
+            if (selectedIsHidden && resetInvalidSelection) {
+                select.value = '';
+                select.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+
+            lastFilterSourceValue = sourceValue;
+        }
+
+        function focusOption(optionButton) {
+            if (!optionButton) return;
+
+            optionButton.focus({ preventScroll: true });
+
+            const listRect = optionList.getBoundingClientRect();
+            const optionRect = optionButton.getBoundingClientRect();
+
+            if (optionRect.top < listRect.top) {
+                optionList.scrollTop -= listRect.top - optionRect.top;
+            } else if (optionRect.bottom > listRect.bottom) {
+                optionList.scrollTop += Math.min(
+                    optionRect.bottom - listRect.bottom,
+                    optionRect.top - listRect.top,
+                );
+            }
+        }
+
         function focusMenuOption(direction = 'selected') {
             const enabledButtons = optionButtons.filter(
                 (button) => !button.disabled,
@@ -237,7 +314,7 @@ export function initEnhancedSelects() {
                 ? enabledButtons[enabledButtons.length - 1]
                 : (selectedButton || enabledButtons[0]);
 
-            target.focus({ preventScroll: true });
+            focusOption(target);
         }
 
         function openMenu(focusDirection = 'selected') {
@@ -337,7 +414,7 @@ export function initEnhancedSelects() {
                     ? enabledButtons[0]
                     : enabledButtons[enabledButtons.length - 1];
 
-                target?.focus({ preventScroll: true });
+                focusOption(target);
                 return;
             }
 
@@ -354,9 +431,7 @@ export function initEnhancedSelects() {
                         + enabledButtons.length
                     ) % enabledButtons.length;
 
-                enabledButtons[nextIndex]?.focus({
-                    preventScroll: true,
-                });
+                focusOption(enabledButtons[nextIndex]);
             }
         });
 
@@ -376,10 +451,25 @@ export function initEnhancedSelects() {
             trigger.focus();
         });
 
+        if (usesOptionFilter) {
+            filterSourceSelect.addEventListener('change', () => {
+                /* 同一源内重复点选 / change 空触发不清掉已选图库 */
+                if (filterSourceSelect.value === lastFilterSourceValue) {
+                    return;
+                }
+
+                applySourceFilter({ resetInvalidSelection: true });
+            });
+        }
+
         select.form?.addEventListener('reset', () => {
-            setTimeout(updateFromNative);
+            setTimeout(() => {
+                applySourceFilter();
+                updateFromNative();
+            });
         });
 
+        applySourceFilter({ resetInvalidSelection: true });
         updateFromNative();
     });
 }

@@ -19,7 +19,7 @@ docker compose stop
 | 测试媒体、凭据及之前的备份 | 同目录 `media/`、`credentials.json`、`backups/` |
 | 本次旧安装器及旧实例备份 | `~/docker-compose/_archive/`，查看其中 `LATEST` |
 
-生产面板推荐现有 Cloudflare Pages；本机不再常驻 Dashboard 容器，18090 端口已释放。本机 Daemon 仍提供 HTTP 测试服务，不能直接让 HTTPS Pages 面板连接这个 HTTP 地址；开发联调用临时本地静态面板，或先为 Daemon 配置有效 HTTPS。
+自动化联调用独立的 HTTP 静态面板（示例端口 8090）。手测实例使用独立数据、凭据和端口，禁止将写入型测试指向该实例。线上 HTTPS 面板应连接启用了有效 HTTPS 的 Daemon。
 
 测试镜像包含 Composer dev 依赖，PHP 测试仍使用隔离测试库：
 

@@ -8,22 +8,36 @@ use RuntimeException;
 
 class ImageDerivativeService
 {
+    private CornerWatermarkRenderer $watermarks;
+
+    public function __construct(?CornerWatermarkRenderer $watermarks = null)
+    {
+        $this->watermarks = $watermarks ?? new CornerWatermarkRenderer();
+    }
+
     public static function available(): bool
     {
         return extension_loaded('gd') && function_exists('imagecreatetruecolor');
     }
 
-    public function generate(string $originalAbsPath, string $thumbAbsPath, string $previewAbsPath): array
-    {
+    public function generate(
+        string $originalAbsPath,
+        string $thumbAbsPath,
+        string $previewAbsPath,
+        ?string $watermarkPosition = null,
+        ?string $watermarkText = null,
+    ): array {
         $src = $this->open($originalAbsPath);
         $width = imagesx($src);
         $height = imagesy($src);
 
+        $position = CornerWatermarkRenderer::normalizePosition($watermarkPosition);
+
         $thumbQ = (int) config('visionsy.media.thumb_jpeg_quality', 75);
         $prevQ = (int) config('visionsy.media.preview_jpeg_quality', 82);
 
-        $this->writeDerivative($src, $width, $height, (int) config('visionsy.media.thumb_max_edge', 640), $thumbAbsPath, 18, true, $thumbQ);
-        $this->writeDerivative($src, $width, $height, (int) config('visionsy.media.preview_max_edge', 1600), $previewAbsPath, 22, true, $prevQ);
+        $this->writeDerivative($src, $width, $height, (int) config('visionsy.media.thumb_max_edge', 640), $thumbAbsPath, true, $thumbQ, $position, $watermarkText);
+        $this->writeDerivative($src, $width, $height, (int) config('visionsy.media.preview_max_edge', 1600), $previewAbsPath, true, $prevQ, $position, $watermarkText);
 
         imagedestroy($src);
 
@@ -57,13 +71,14 @@ class ImageDerivativeService
         $wmJpegQ = (int) config('visionsy.media.watermark_jpeg_quality', 85);
         $wmPngC = (int) config('visionsy.media.watermark_png_compression', 6);
 
-        $this->writeDerivative($src, $width, $height, (int) config('visionsy.media.thumb_max_edge', 640), $thumbPath, 18, true, $thumbQ);
-        $this->writeDerivative($src, $width, $height, (int) config('visionsy.media.preview_max_edge', 1600), $largePath, 22, true, $prevQ);
+        $watermarkPosition = $resource->watermarkPosition();
+        $watermarkText = $resource->watermark_text;
+
+        $this->writeDerivative($src, $width, $height, (int) config('visionsy.media.thumb_max_edge', 640), $thumbPath, true, $thumbQ, $watermarkPosition, $watermarkText);
+        $this->writeDerivative($src, $width, $height, (int) config('visionsy.media.preview_max_edge', 1600), $largePath, true, $prevQ, $watermarkPosition, $watermarkText);
 
         $wmLarge = $this->scaleImage($src, $width, $height, (int) config('visionsy.media.watermark_max_edge', 3200));
-        $wmW = imagesx($wmLarge);
-        $wmH = imagesy($wmLarge);
-        $this->applyTiledWatermark($wmLarge, $wmW, $wmH, 28);
+        $this->watermarks->apply($wmLarge, $watermarkPosition, $watermarkText);
 
         @mkdir(dirname($wmJpegPath), 0775, true);
         imagejpeg($wmLarge, $wmJpegPath, $wmJpegQ);
@@ -233,14 +248,21 @@ class ImageDerivativeService
         return $dst;
     }
 
-    private function writeDerivative(GdImage $src, int $srcW, int $srcH, int $maxEdge, string $destPath, int $fontSize, bool $watermark, int $jpegQuality): void
-    {
+    private function writeDerivative(
+        GdImage $src,
+        int $srcW,
+        int $srcH,
+        int $maxEdge,
+        string $destPath,
+        bool $watermark,
+        int $jpegQuality,
+        ?string $watermarkPosition = null,
+        ?string $watermarkText = null,
+    ): void {
         $dst = $this->scaleImage($src, $srcW, $srcH, $maxEdge);
-        $w = imagesx($dst);
-        $h = imagesy($dst);
 
         if ($watermark) {
-            $this->applyTiledWatermark($dst, $w, $h, $fontSize);
+            $this->watermarks->apply($dst, $watermarkPosition, $watermarkText);
         }
 
         $tmpPath = $destPath.'.tmp-'.bin2hex(random_bytes(4));
@@ -253,61 +275,6 @@ class ImageDerivativeService
         imagedestroy($dst);
 
         rename($tmpPath, $destPath);
-    }
-
-    private function applyTiledWatermark(GdImage $img, int $w, int $h, int $fontSize): void
-    {
-        $text = (string) config('visionsy.media.watermark_text', 'VisionSY');
-        $font = config('visionsy.media.watermark_font');
-        $useTtf = is_string($font) && $font !== '' && is_file($font) && function_exists('imagettftext');
-
-        $pad = 40;
-        if ($useTtf) {
-            $box = imagettfbbox($fontSize, 0, $font, $text);
-            $textW = abs($box[4] - $box[0]);
-            $textH = abs($box[5] - $box[1]);
-        } else {
-            $text = preg_replace('/[^\x20-\x7E]/', '', $text) ?: 'VisionSY';
-            $textW = strlen($text) * 9;
-            $textH = 15;
-        }
-
-        $tileW = $textW + $pad * 2;
-        $tileH = $textH + $pad * 2;
-
-        $tile = imagecreatetruecolor($tileW, $tileH);
-        imagealphablending($tile, false);
-        imagesavealpha($tile, true);
-        $transparent = imagecolorallocatealpha($tile, 0, 0, 0, 127);
-        imagefilledrectangle($tile, 0, 0, $tileW, $tileH, $transparent);
-        imagealphablending($tile, true);
-
-        $shadow = imagecolorallocatealpha($tile, 0, 0, 0, 96);
-        $ink = imagecolorallocatealpha($tile, 255, 255, 255, 88);
-
-        if ($useTtf) {
-            imagettftext($tile, $fontSize, 0, $pad + 1, $pad + $textH + 1, $shadow, $font, $text);
-            imagettftext($tile, $fontSize, 0, $pad, $pad + $textH, $ink, $font, $text);
-        } else {
-            imagestring($tile, 5, $pad + 1, $pad + 1, $text, $shadow);
-            imagestring($tile, 5, $pad, $pad, $text, $ink);
-        }
-
-        $rotated = imagerotate($tile, 30, $transparent);
-        imagesavealpha($rotated, true);
-        $rw = imagesx($rotated);
-        $rh = imagesy($rotated);
-
-        $row = 0;
-        for ($y = -$rh; $y < $h + $rh; $y += max(1, (int) ($rh * 0.9))) {
-            $offset = ($row++ % 2 === 0) ? 0 : intdiv($rw, 2);
-            for ($x = -$rw + $offset; $x < $w + $rw; $x += $rw) {
-                imagecopy($img, $rotated, $x, $y, 0, 0, $rw, $rh);
-            }
-        }
-
-        imagedestroy($tile);
-        imagedestroy($rotated);
     }
 
     private function stripGpsExif(string $path): void

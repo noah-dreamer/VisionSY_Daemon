@@ -11,11 +11,11 @@ use App\Models\MediaResource;
 use App\Models\MediaStorageSource;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Support\TagList;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Symfony\Component\Process\Process;
 
 class MediaStorageService
 {
@@ -36,6 +36,11 @@ class MediaStorageService
      */
     public function store(UploadedFile $file, array $meta, User $uploader): MediaResource
     {
+        // 先校验标签：任何非法标签都必须在写文件或写库之前失败。
+        $tags = TagList::normalize($meta['tags'] ?? null);
+        $watermarkPosition = CornerWatermarkRenderer::normalizePosition($meta['watermark_position'] ?? null);
+        $watermarkText = CornerWatermarkRenderer::storedText($meta['watermark_text'] ?? null);
+
         $sourceId = $meta['storage_source_id'] ?? null;
         $galleryId = $meta['gallery_id'] ?? null;
         if ($galleryId !== null) {
@@ -103,18 +108,14 @@ class MediaStorageService
         $checksum = hash_file('sha256', $absOriginal);
         $size = filesize($absOriginal);
 
-        $tags = collect(explode(',', (string) ($meta['tags'] ?? '')))
-            ->map(fn ($t) => trim($t))
-            ->filter()
-            ->unique()
-            ->take(12)
-            ->values()
-            ->all();
-
         $attributes = [
             'title' => $meta['title'],
             'description' => $meta['description'] ?? null,
-            'tags' => $tags ?: null,
+            // 公开元数据只随本次上传的显式输入写入，绝不从上传者/路径/GPS 推断。
+            'credit' => self::trimmedOrNull($meta['credit'] ?? null),
+            'venue' => self::trimmedOrNull($meta['venue'] ?? null),
+            'shot_date' => $meta['shot_date'] ?? null,
+            'tags' => $tags,
             'type' => $type,
             'status' => MediaStatus::Active,
             'index_status' => MediaStatus::Active,
@@ -134,6 +135,8 @@ class MediaStorageService
             'has_preview' => false,
             'uploaded_by' => $uploader->id,
             'is_system_managed' => true,
+            'watermark_position' => $watermarkPosition,
+            'watermark_text' => $watermarkText,
             'derivative_status' => DerivativeStatus::Pending->value,
             'derivative_attempts' => 0,
         ];
@@ -143,7 +146,9 @@ class MediaStorageService
         ], $attributes);
         if (! $resource->wasRecentlyCreated) {
             $resource->update(array_intersect_key($attributes, array_flip([
-                'title', 'description', 'tags', 'uploaded_by', 'original_name', 'is_system_managed',
+                'title', 'description', 'credit', 'venue', 'shot_date',
+                'tags', 'uploaded_by', 'original_name', 'is_system_managed',
+                'watermark_position', 'watermark_text',
             ])));
         }
         $gallery->update(['media_count' => $gallery->mediaResources()->notMissing()->count()]);
@@ -160,6 +165,18 @@ class MediaStorageService
         ProcessNewUpload::dispatch($resource->id);
 
         return $resource;
+    }
+
+    /** 公开文本字段规范化：仅保留非空白的手工输入。 */
+    private static function trimmedOrNull(mixed $value): ?string
+    {
+        if (! is_string($value)) {
+            return null;
+        }
+
+        $value = trim($value);
+
+        return $value === '' ? null : $value;
     }
 
     private function defaultUploadSource(): MediaStorageSource
@@ -189,6 +206,11 @@ class MediaStorageService
      */
     public function storeLegacy(UploadedFile $file, array $meta, User $uploader): MediaResource
     {
+        // 先校验标签：任何非法标签都必须在写文件或写库之前失败。
+        $tags = TagList::normalize($meta['tags'] ?? null);
+        $watermarkPosition = CornerWatermarkRenderer::normalizePosition($meta['watermark_position'] ?? null);
+        $watermarkText = CornerWatermarkRenderer::storedText($meta['watermark_text'] ?? null);
+
         $ext = strtolower($file->getClientOriginalExtension() ?: $file->extension() ?: 'bin');
         $ext = preg_replace('/[^a-z0-9]/', '', $ext) ?: 'bin';
         $mime = $file->getMimeType() ?: 'application/octet-stream';
@@ -221,6 +243,8 @@ class MediaStorageService
                     $frameSource,
                     $this->disk()->path("media/{$dir}/thumb.jpg"),
                     $this->disk()->path("media/{$dir}/preview.jpg"),
+                    $watermarkPosition,
+                    $watermarkText,
                 );
                 if ($type === MediaType::Image) {
                     $width = $dim['width'];
@@ -231,18 +255,13 @@ class MediaStorageService
             }
         }
 
-        $tags = collect(explode(',', (string) ($meta['tags'] ?? '')))
-            ->map(fn ($t) => trim($t))
-            ->filter()
-            ->unique()
-            ->take(12)
-            ->values()
-            ->all();
-
         $resource = MediaResource::create([
             'title' => $meta['title'],
             'description' => $meta['description'] ?? null,
-            'tags' => $tags ?: null,
+            'credit' => self::trimmedOrNull($meta['credit'] ?? null),
+            'venue' => self::trimmedOrNull($meta['venue'] ?? null),
+            'shot_date' => $meta['shot_date'] ?? null,
+            'tags' => $tags,
             'type' => $type,
             'status' => MediaStatus::Active,
             'index_status' => MediaStatus::Active,
@@ -262,6 +281,8 @@ class MediaStorageService
             'has_preview' => $hasDerivatives,
             'uploaded_by' => $uploader->id,
             'is_system_managed' => true,
+            'watermark_position' => $watermarkPosition,
+            'watermark_text' => $watermarkText,
         ]);
 
         $this->audit->log('media.uploaded', $uploader, 'media_resource', (string) $resource->id, [
@@ -276,20 +297,7 @@ class MediaStorageService
 
     private function extractVideoFrame(string $videoPath, string $framePath): ?string
     {
-        $bin = config('visionsy.media.ffmpeg_path') ?: 'ffmpeg';
-
-        try {
-            $process = new Process([
-                $bin, '-y', '-ss', '1', '-i', $videoPath,
-                '-frames:v', '1', '-q:v', '3', $framePath,
-            ]);
-            $process->setTimeout(30);
-            $process->run();
-
-            return $process->isSuccessful() && is_file($framePath) ? $framePath : null;
-        } catch (\Throwable) {
-            return null;
-        }
+        return VideoFrameExtractor::extract($videoPath, $framePath);
     }
 
     public function findDuplicate(string $checksum): ?MediaResource

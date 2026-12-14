@@ -9,6 +9,7 @@ use App\Services\Media\ImageDerivativeService;
 use App\Services\Media\MediaMetadataService;
 use App\Services\Media\MediaPreviewConverter;
 use App\Services\Media\PathResolverService;
+use App\Services\Media\VideoFrameExtractor;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -16,7 +17,6 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
-use Symfony\Component\Process\Process;
 use Throwable;
 
 class ProcessNewUpload implements ShouldBeUnique, ShouldQueue
@@ -190,20 +190,7 @@ class ProcessNewUpload implements ShouldBeUnique, ShouldQueue
 
     private function extractVideoFrame(string $videoPath, string $framePath): ?string
     {
-        $bin = config('visionsy.media.ffmpeg_path') ?: 'ffmpeg';
-
-        try {
-            $process = new Process([
-                $bin, '-y', '-ss', '1', '-i', $videoPath,
-                '-frames:v', '1', '-q:v', '3', $framePath,
-            ]);
-            $process->setTimeout(30);
-            $process->run();
-
-            return $process->isSuccessful() && is_file($framePath) ? $framePath : null;
-        } catch (Throwable) {
-            return null;
-        }
+        return VideoFrameExtractor::extract($videoPath, $framePath);
     }
 
     private function recordFailure(MediaResource $resource, Throwable $e): void

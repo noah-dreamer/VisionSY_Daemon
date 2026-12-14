@@ -16,10 +16,32 @@ class AccountsController extends Controller
 {
     public function users(Request $request)
     {
-        return User::with('userGroup')->when($request->query('q'), function ($q, $search) {
-            $q->where(fn ($q) => $q->where('email', 'like', '%'.$search.'%')->orWhere('display_name', 'like', '%'.$search.'%'));
-        })->when($request->query('role'), fn ($q, $role) => $q->where('role', $role))
-            ->when($request->query('status'), fn ($q, $status) => $q->where('status', $status))->latest('id')->paginate(20);
+        $search = $this->stringFilter($request->query('q'));
+        $role = $this->stringFilter($request->query('role'));
+        $status = $this->stringFilter($request->query('status'));
+
+        return User::with('userGroup')
+            ->when($search !== null, function ($q) use ($search) {
+                $like = $this->likePattern($search);
+                $q->where(fn ($q) => $q->whereRaw("email LIKE ? ESCAPE '!'", [$like])
+                    ->orWhereRaw("display_name LIKE ? ESCAPE '!'", [$like]));
+            })
+            ->when($role !== null, fn ($q) => $q->where('role', $role))
+            ->when($status !== null, fn ($q) => $q->where('status', $status))
+            ->latest('id')->paginate(20);
+    }
+    private function stringFilter(mixed $value): ?string
+    {
+        if (! is_string($value)) {
+            return null;
+        }
+        $value = trim($value);
+
+        return $value === '' ? null : $value;
+    }
+    private function likePattern(string $value): string
+    {
+        return '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $value).'%';
     }
     public function saveUser(Request $request, ?User $user = null)
     {

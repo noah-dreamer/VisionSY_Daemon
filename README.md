@@ -28,7 +28,7 @@ Daemon ──> MariaDB / 媒体目录 / 队列与调度器
 ```
 
 Daemon 使用 Laravel 12、FrankenPHP 与 MariaDB 11.4；当前生产镜像通过 Supervisor 在一个容器内运行网站、数据库、队列和调度器。
-Pages Functions + KV 负责面板账号和加密连接同步，不代理媒体或数据库备份。业务用户与权限保存在 Daemon；面板账号与媒体网站账号各自独立。
+Dashboard 是静态面板。管理员在浏览器输入 Daemon 地址和管理密钥直接连接，业务账号和权限由 Daemon 统一管理。升级与回归见[媒体体验与面板直连](docs/PRODUCT-QUALITY-20261213.md)。
 
 已有文件扫描与上传共用媒体目录；新缩略图、预览和水印写入各图库的 `preview/`。详见 [统一媒体库](docs/architecture/media-library.md)。
 

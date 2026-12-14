@@ -7,11 +7,63 @@
 @endpush
 
 @section('content')
+    @php
+        $returnTo = $returnTo ?? \App\Support\LibraryNavigation::returnUrl(null);
+        $facts = \App\Support\MediaFacts::from($resource);
+        $gallery = $resource->gallery;
+        // 不可见图库只作为内部归属，不展示名称与链接。
+        $galleryVisible = $gallery !== null && $gallery->is_visible;
+        $galleryUrl = $galleryVisible ? route('media.galleries.show', $gallery) : null;
+        $isVideo = $facts->isVideo();
+        $photographic = $facts->photographic();
+        $timeFacts = $facts->timeFacts();
+        $uploaderName = $facts->uploaderName();
+        $attribution = $facts->attribution();
+        $venue = $facts->venue();
+        $resolution = $facts->resolution();
+        $duration = $facts->duration();
+        $frameRate = $facts->frameRate();
+        $videoCodec = $facts->videoCodec();
+
+        if (! auth()->check()) {
+            $downloadPermissions = [
+                ['text' => '登录后按账号权限下载', 'tone' => 'gray'],
+            ];
+        } else {
+            $downloadPermissions = [];
+
+            if ($canDownloadOriginal) {
+                $downloadPermissions[] = [
+                    'text' => $isVideo ? '可下载无水印原文件' : '可下载无水印原图',
+                    'tone' => 'green',
+                ];
+            }
+
+            if ($canDownloadWatermarked) {
+                if ($resource->has_preview) {
+                    $downloadPermissions[] = [
+                        'text' => $isVideo ? '可下载带水印预览图' : '可下载带水印压缩图',
+                        'tone' => 'amber',
+                    ];
+                } elseif (! $canDownloadOriginal) {
+                    $downloadPermissions[] = [
+                        'text' => $isVideo ? '水印预览暂不可用' : '压缩图暂不可用',
+                        'tone' => 'gray',
+                    ];
+                }
+            }
+
+            if ($downloadPermissions === []) {
+                $downloadPermissions[] = ['text' => '当前账号无下载权限', 'tone' => 'gray'];
+            }
+        }
+    @endphp
+
     <section class="shell py-12 sm:py-16">
         <div class="mx-auto max-w-5xl space-y-6">
 
             <a
-                href="{{ route('media.index') }}"
+                href="{{ $returnTo ?? route('media.index', ['view' => 'photos']) }}"
                 class="btn-secondary group w-fit"
                 data-media-library-back
             >
@@ -29,7 +81,7 @@
                         d="M10.5 19.5 3 12l7.5-7.5M3 12h18"
                     />
                 </svg>
-                返回媒体库
+                返回浏览结果
             </a>
 
             <div class="card overflow-hidden">
@@ -86,26 +138,109 @@
                     @endif
                 </div>
 
-                <div class="space-y-6 px-6 py-7 sm:px-8">
-                    {{-- 标题行 --}}
-                    <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                        <div class="min-w-0">
+                <div class="space-y-6 px-5 py-6 sm:px-8 sm:py-8">
+                    {{-- 标题与操作 --}}
+                    <div class="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+                        <div class="min-w-0 space-y-3">
                             <div class="flex flex-wrap items-center gap-2">
-                                <h1 class="text-xl font-semibold tracking-tight text-ink-950">{{ $resource->title }}</h1>
                                 <x-badge tone="blue">{{ $resource->type->label() }}</x-badge>
+                                @if ($resource->is_raw)
+                                    <x-badge tone="amber">RAW</x-badge>
+                                @endif
                                 @if ($resource->status->value === 'archived')
                                     <x-badge tone="gray">已归档</x-badge>
                                 @endif
                             </div>
-                            @if ($resource->description)
-                                <p class="mt-2 prose-muted">{{ $resource->description }}</p>
-                            @endif
-                            @if ($resource->tagList())
-                                <div class="mt-3 flex flex-wrap gap-1.5">
-                                    @foreach ($resource->tagList() as $tag)
-                                        <a href="{{ route('media.index', ['q' => $tag]) }}" class="badge-gray transition hover:bg-ink-200">{{ $tag }}</a>
+
+                            <h1 class="break-words font-display text-2xl font-semibold leading-tight tracking-tight text-ink-950 [overflow-wrap:anywhere] sm:text-3xl">
+                                {{ $resource->title }}
+                            </h1>
+
+                            {{-- 核心事实：拍摄日期 / 署名 / 活动地点 / 活动图库，紧贴标题展示。 --}}
+                            @if ($timeFacts !== [] || $attribution !== null || $venue !== null || $galleryVisible)
+                                <dl class="flex flex-wrap items-center gap-x-5 gap-y-2.5 rounded-2xl border border-brand-100 bg-brand-50/60 px-4 py-3 text-sm">
+                                    @foreach ($timeFacts as $timeFact)
+                                        <div class="inline-flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                                            <dt class="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-400">{{ $timeFact['label'] }}</dt>
+                                            <dd class="m-0 break-words text-base font-medium text-ink-900 [overflow-wrap:anywhere]">{{ $timeFact['value'] }}</dd>
+                                            @if (! in_array($timeFact['note'], ['按上传记录显示', '按图库收录记录显示'], true))
+                                                <span class="rounded-full bg-white/80 px-1.5 py-0.5 text-[10px] font-medium text-ink-500 ring-1 ring-ink-100">{{ $timeFact['note'] }}</span>
+                                            @endif
+                                        </div>
                                     @endforeach
-                                </div>
+
+                                    @if ($attribution !== null)
+                                        <div class="inline-flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                                            <dt class="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-400">署名</dt>
+                                            <dd class="m-0 min-w-0">
+                                                @if ($facts->credit() !== null)
+                                                    {{-- 人工补录的署名有检索索引；文件内作者仅作展示，不做链接。 --}}
+                                                    <a
+                                                        href="{{ route('media.index', ['view' => 'photos', 'q' => $attribution['value']]) }}"
+                                                        class="break-words text-base font-medium text-brand-700 underline decoration-brand-300/70 underline-offset-2 transition hover:text-brand-800 [overflow-wrap:anywhere]"
+                                                        title="按署名检索素材"
+                                                    >{{ $attribution['value'] }}</a>
+                                                @else
+                                                    <span class="break-words text-base font-medium text-ink-900 [overflow-wrap:anywhere]">{{ $attribution['value'] }}</span>
+                                                @endif
+                                                <span class="ml-1 rounded-full bg-white/80 px-1.5 py-0.5 text-[10px] font-medium text-ink-500 ring-1 ring-ink-100">{{ $attribution['note'] }}</span>
+                                            </dd>
+                                        </div>
+                                    @endif
+
+                                    @if ($venue !== null)
+                                        <div class="inline-flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                                            <dt class="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-400">活动地点</dt>
+                                            <dd class="m-0 min-w-0">
+                                                <a
+                                                    href="{{ route('media.index', ['view' => 'photos', 'q' => $venue]) }}"
+                                                    class="break-words text-base font-medium text-brand-700 underline decoration-brand-300/70 underline-offset-2 transition hover:text-brand-800 [overflow-wrap:anywhere]"
+                                                    title="按活动地点检索素材"
+                                                >{{ $venue }}</a>
+                                            </dd>
+                                        </div>
+                                    @endif
+
+                                    @if ($galleryVisible)
+                                        <div class="inline-flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                                            <dt class="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-400">活动图库</dt>
+                                            <dd class="m-0 min-w-0">
+                                                <a
+                                                    href="{{ $galleryUrl }}"
+                                                    class="group inline-flex max-w-full items-center gap-1.5 break-words font-medium text-brand-700 transition hover:text-brand-800 [overflow-wrap:anywhere]"
+                                                >
+                                                    <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z"/>
+                                                    </svg>
+                                                    <span class="min-w-0 break-words [overflow-wrap:anywhere]">{{ $gallery->name }}</span>
+                                                    <svg class="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/>
+                                                    </svg>
+                                                </a>
+                                                @if ($gallery->event_started_at)
+                                                    <span class="ml-1 whitespace-nowrap text-[11px] text-ink-400">
+                                                        {{ $gallery->event_started_at->format('Y-m-d') }}
+                                                        @if ($gallery->event_ended_at) ~ {{ $gallery->event_ended_at->format('Y-m-d') }} @endif
+                                                    </span>
+                                                @endif
+                                            </dd>
+                                        </div>
+                                    @endif
+                                </dl>
+                            @endif
+
+                            @if ($resource->description)
+                                <p class="prose-muted max-w-2xl break-words [overflow-wrap:anywhere]">{{ $resource->description }}</p>
+                            @endif
+
+                            @if ($resource->tagList())
+                                <x-library.tag-chips
+                                    :tags="$resource->tagList()"
+                                    route-name="media.index"
+                                    :extra-query="['view' => 'photos']"
+                                    label="素材标签"
+                                    class="text-xs [&_p]:text-xs"
+                                />
                             @endif
                         </div>
 
@@ -115,11 +250,13 @@
                                 @if ($canDownloadOriginal)
                                     <a href="{{ route('media.download.original', $resource) }}" class="btn-primary intranet-download-link">
                                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
-                                        下载无水印原图
+                                        {{ $isVideo ? '下载无水印原文件' : '下载无水印原图' }}
                                     </a>
                                 @endif
                                 @if ($canDownloadWatermarked && $resource->has_preview)
-                                    <a href="{{ route('media.download.watermarked', $resource) }}" class="btn-secondary intranet-download-link">下载带水印压缩图</a>
+                                    <a href="{{ route('media.download.watermarked', $resource) }}" class="btn-secondary intranet-download-link">
+                                        {{ $isVideo ? '下载带水印预览图' : '下载带水印压缩图' }}
+                                    </a>
                                 @endif
                                 @if (! $canDownloadOriginal && ! $canDownloadWatermarked)
                                     <div class="alert-warning max-w-xs">
@@ -136,78 +273,120 @@
                         </div>
                     </div>
 
-                    {{-- 元数据 --}}
-                    <dl class="grid gap-4 rounded-xl border border-ink-100 bg-ink-50/60 p-5 sm:grid-cols-3">
-                        <div>
-                            <dt class="text-xs font-medium uppercase tracking-wider text-ink-400">文件</dt>
-                            <dd class="mt-1 truncate font-mono text-sm text-ink-900" title="{{ $resource->original_name }}">{{ $resource->original_name }}</dd>
+                    {{-- 技术信息：次级层级，格式、分辨率、时长、帧率、大小与当前账号下载权限。 --}}
+                    <div class="space-y-2">
+                        <h2 class="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-400">技术信息</h2>
+                        <dl class="grid grid-cols-2 gap-x-5 gap-y-4 rounded-2xl border border-ink-100 bg-ink-50/60 p-4 sm:grid-cols-3 sm:p-5">
+                        <div class="min-w-0">
+                            <dt class="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-400">格式</dt>
+                            <dd class="mt-1 text-sm font-medium text-ink-900">
+                                {{ $facts->format() }}
+                            </dd>
+                            @if ($facts->originalName() !== '')
+                                <p class="mt-1 break-all text-[11px] text-ink-400" title="{{ $facts->originalName() }}">{{ $facts->originalName() }}</p>
+                            @endif
                         </div>
-                        <div>
-                            <dt class="text-xs font-medium uppercase tracking-wider text-ink-400">大小 / 尺寸</dt>
-                            <dd class="mt-1 text-sm text-ink-900">
-                                {{ $resource->humanSize() }}
-                                @if ($resource->width) · {{ $resource->width }}×{{ $resource->height }} @endif
+
+                        @if ($resolution !== null)
+                            <div class="min-w-0">
+                                <dt class="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-400">分辨率</dt>
+                                <dd class="mt-1 text-sm font-medium text-ink-900">{{ $resolution }}</dd>
+                            </div>
+                        @endif
+
+                        <div class="min-w-0">
+                            <dt class="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-400">大小</dt>
+                            <dd class="mt-1 text-sm font-medium text-ink-900">{{ $resource->humanSize() }}</dd>
+                        </div>
+
+                        @if ($duration !== null)
+                            <div class="min-w-0">
+                                <dt class="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-400">时长</dt>
+                                <dd class="mt-1 text-sm font-medium text-ink-900">{{ $duration }}</dd>
+                            </div>
+                        @endif
+
+                        @if ($frameRate !== null)
+                            <div class="min-w-0">
+                                <dt class="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-400">帧率</dt>
+                                <dd class="mt-1 text-sm font-medium text-ink-900">{{ $frameRate }}</dd>
+                            </div>
+                        @endif
+
+                        @if ($videoCodec !== null)
+                            <div class="min-w-0">
+                                <dt class="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-400">编码</dt>
+                                <dd class="mt-1 break-all text-sm font-medium text-ink-900">{{ $videoCodec }}</dd>
+                            </div>
+                        @endif
+
+                        @if ($uploaderName !== null)
+                            <div class="min-w-0">
+                                <dt class="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-400">投稿者</dt>
+                                <dd class="mt-1 break-words text-sm font-medium text-ink-900 [overflow-wrap:anywhere]">{{ $uploaderName }}</dd>
+                            </div>
+                        @endif
+
+                        <div class="min-w-0">
+                            <dt class="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-400">下载权限</dt>
+                            <dd class="mt-1 flex flex-wrap gap-1">
+                                @foreach ($downloadPermissions as $permission)
+                                    <x-badge :tone="$permission['tone']">{{ $permission['text'] }}</x-badge>
+                                @endforeach
                             </dd>
                         </div>
-                        <div>
-                            <dt class="text-xs font-medium uppercase tracking-wider text-ink-400">上传</dt>
-                            <dd class="mt-1 text-sm text-ink-900">{{ $resource->uploader?->display_name ?? '—' }} · {{ $resource->created_at->format('Y-m-d H:i') }}</dd>
-                        </div>
-                        <div>
-                            <dt class="text-xs font-medium uppercase tracking-wider text-ink-400">SHA-256</dt>
-                            <dd class="mt-1 truncate font-mono text-xs text-ink-700" title="{{ $resource->checksum_sha256 }}">{{ $resource->checksum_sha256 }}</dd>
-                        </div>
-                        <div>
-                            <dt class="text-xs font-medium uppercase tracking-wider text-ink-400">原图下载次数</dt>
-                            <dd class="mt-1 text-sm text-ink-900">{{ $resource->download_count_original }}</dd>
-                        </div>
-                        <div>
-                            <dt class="text-xs font-medium uppercase tracking-wider text-ink-400">水印图下载次数</dt>
-                            <dd class="mt-1 text-sm text-ink-900">{{ $resource->download_count_watermarked }}</dd>
-                        </div>
-                        @if ($resource->taken_at)
-                            <div>
-                                <dt class="text-xs font-medium uppercase tracking-wider text-ink-400">拍摄时间</dt>
-                                <dd class="mt-1 text-sm text-ink-900">{{ $resource->taken_at->format('Y-m-d H:i:s') }}</dd>
-                            </div>
-                        @endif
-                        @if ($resource->camera)
-                            <div>
-                                <dt class="text-xs font-medium uppercase tracking-wider text-ink-400">拍摄设备</dt>
-                                <dd class="mt-1 text-sm text-ink-900">{{ $resource->camera }}</dd>
-                            </div>
-                        @endif
-                        @if ($resource->duration_seconds)
-                            <div>
-                                <dt class="text-xs font-medium uppercase tracking-wider text-ink-400">时长</dt>
-                                <dd class="mt-1 text-sm text-ink-900">{{ gmdate($resource->duration_seconds >= 3600 ? 'H:i:s' : 'i:s', (int) $resource->duration_seconds) }}</dd>
-                            </div>
-                        @endif
-                    </dl>
+                        </dl>
+                    </div>
 
-                    {{-- 全部内嵌元数据（上传时用 exiftool / exif / getID3 读取的全部标签） --}}
-                    @if ($resource->metadata)
-                        <details class="group rounded-xl border border-ink-100 bg-ink-50/60">
-                            <summary class="flex cursor-pointer items-center justify-between px-5 py-3.5 text-sm font-medium text-ink-700 transition hover:text-ink-950">
-                                全部元数据（{{ collect($resource->metadata)->map(fn ($t) => is_array($t) ? count($t) : 1)->sum() }} 个标签）
-                                <svg class="h-4 w-4 text-ink-400 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+                    {{-- 摄影参数：仅在图片类型且确有值时显示，默认折叠。 --}}
+                    @if ($photographic !== [])
+                        <details class="group rounded-2xl border border-ink-100 bg-ink-50/60">
+                            <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3.5 text-sm font-medium text-ink-700 transition hover:text-ink-950 sm:px-5">
+                                <span class="inline-flex items-center gap-2">
+                                    <svg class="h-4 w-4 text-ink-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 0 1 5.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 0 0-1.134-.175 2.31 2.31 0 0 1-1.64-1.055l-.822-1.316a2.192 2.192 0 0 0-1.736-1.039 48.774 48.774 0 0 0-5.232 0 2.192 2.192 0 0 0-1.736 1.039l-.821 1.316Z"/>
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM18.75 10.5h.008v.008h-.008V10.5Z"/>
+                                    </svg>
+                                    摄影参数
+                                    <span class="text-xs font-normal text-ink-400">{{ count($photographic) }} 项</span>
+                                </span>
+                                <svg class="h-4 w-4 shrink-0 text-ink-400 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
                             </summary>
-                            <div class="max-h-96 overflow-y-auto border-t border-ink-100 px-5 py-4">
-                                @foreach ($resource->metadata as $section => $tags)
-                                    @continue(! is_array($tags))
-                                    <p class="meta-label {{ $loop->first ? '' : 'mt-4' }}">{{ $section }}</p>
-                                    <table class="mt-1.5 w-full text-sm">
-                                        <tbody class="divide-y divide-ink-100/80">
-                                            @foreach ($tags as $name => $value)
-                                                <tr>
-                                                    <td class="w-2/5 py-1 pr-3 align-top font-mono text-xs text-ink-500">{{ $name }}</td>
-                                                    <td class="break-all py-1 text-ink-800">{{ is_array($value) ? implode('; ', array_map('strval', $value)) : $value }}</td>
-                                                </tr>
-                                            @endforeach
-                                        </tbody>
-                                    </table>
+                            <dl class="grid grid-cols-2 gap-4 border-t border-ink-100 px-4 py-4 sm:grid-cols-3 sm:px-5">
+                                @foreach ($photographic as $label => $value)
+                                    <div class="min-w-0">
+                                        <dt class="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-400">{{ $label }}</dt>
+                                        <dd class="mt-1 break-words text-sm text-ink-900 [overflow-wrap:anywhere]">{{ $value }}</dd>
+                                    </div>
                                 @endforeach
-                            </div>
+                            </dl>
+                        </details>
+                    @endif
+
+                    {{-- 校验与统计：仅管理者可见且默认折叠。 --}}
+                    @if ($canManage)
+                        <details class="group rounded-2xl border border-ink-100 bg-ink-50/60">
+                            <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3.5 text-sm font-medium text-ink-700 transition hover:text-ink-950 sm:px-5">
+                                <span class="inline-flex items-center gap-2">
+                                    校验与统计
+                                    <span class="text-xs font-normal text-ink-400">仅管理人员</span>
+                                </span>
+                                <svg class="h-4 w-4 shrink-0 text-ink-400 transition group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+                            </summary>
+                            <dl class="grid gap-4 border-t border-ink-100 px-4 py-4 sm:grid-cols-3 sm:px-5">
+                                <div class="min-w-0 sm:col-span-2">
+                                    <dt class="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-400">SHA-256</dt>
+                                    <dd class="mt-1 break-all font-mono text-xs text-ink-700">{{ $resource->checksum_sha256 ?: '—' }}</dd>
+                                </div>
+                                <div class="min-w-0">
+                                    <dt class="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-400">原图下载次数</dt>
+                                    <dd class="mt-1 text-sm font-medium text-ink-900">{{ $resource->download_count_original }}</dd>
+                                </div>
+                                <div class="min-w-0">
+                                    <dt class="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-400">水印图下载次数</dt>
+                                    <dd class="mt-1 text-sm font-medium text-ink-900">{{ $resource->download_count_watermarked }}</dd>
+                                </div>
+                            </dl>
                         </details>
                     @endif
 
@@ -215,7 +394,7 @@
                     @if ($canManage)
                         <div class="flex flex-wrap items-center gap-2 border-t border-ink-100 pt-5">
                             <span class="mr-1 text-xs font-medium uppercase tracking-wider text-ink-400">管理</span>
-                            <a href="{{ route('media.edit', $resource) }}" class="btn-secondary btn-sm">编辑信息</a>
+                            <a href="{{ route('media.edit', ['resource' => $resource, 'return_to' => $returnTo]) }}" class="btn-secondary btn-sm">编辑信息</a>
                             <form method="POST" action="{{ route('media.toggle-archive', $resource) }}">
                                 @csrf
                                 <button type="submit" class="btn-secondary btn-sm">
@@ -239,33 +418,6 @@
 @push('scripts')
 <script type="module">
 import { probeIntranet } from '{{ Vite::asset('resources/js/intranet-probe.js') }}';
-
-const mediaLibraryBackLink = document.querySelector('[data-media-library-back]');
-
-mediaLibraryBackLink?.addEventListener('click', (event) => {
-    if (! document.referrer || window.history.length <= 1) {
-        return;
-    }
-
-    try {
-        const referrerUrl = new URL(document.referrer);
-        const mediaIndexUrl = new URL(mediaLibraryBackLink.href);
-        const normalizePath = (path) => path.replace(/\/+$/, '') || '/';
-
-        const cameFromMediaIndex =
-            referrerUrl.origin === window.location.origin
-            && normalizePath(referrerUrl.pathname) === normalizePath(mediaIndexUrl.pathname);
-
-        if (! cameFromMediaIndex) {
-            return;
-        }
-
-        event.preventDefault();
-        window.history.back();
-    } catch {
-        // URL 无法解析时保留链接原本的媒体库首页回退行为。
-    }
-});
 
 (async () => {
     const isCampus = await probeIntranet();

@@ -73,6 +73,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
+# 中文字体：GD + FreeType 水印文字需要文泉驿正黑，才能正确渲染中文/emoji 之外的
+# 中文水印。单独一层，避免重复或破坏上面的 gd 编译缓存。
+RUN apt-get update && apt-get install -y --no-install-recommends fonts-wqy-zenhei \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
 # 应用源码（.env / 媒体 / 数据库 / 秘密由 .dockerignore 排除）

@@ -5,17 +5,30 @@ namespace App\Models;
 use App\Enums\DerivativeStatus;
 use App\Enums\MediaStatus;
 use App\Enums\MediaType;
+use App\Enums\UserRole;
+use App\Services\Media\CornerWatermarkRenderer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 class MediaResource extends Model
 {
     protected $table = 'media_resources';
 
+    /**
+     * 旧记录（或扫描新记录未显式赋值时）默认右下角水印。
+     */
+    protected $attributes = [
+        'watermark_position' => CornerWatermarkRenderer::DEFAULT_POSITION,
+    ];
+
     protected $fillable = [
         'title',
         'description',
+        'credit',
+        'venue',
+        'shot_date',
         'tags',
         'metadata',
         'taken_at',
@@ -43,6 +56,8 @@ class MediaResource extends Model
         'source_identity',
         'is_raw',
         'is_system_managed',
+        'watermark_position',
+        'watermark_text',
         'index_status',
         'derivative_status',
         'derivative_error',
@@ -67,6 +82,21 @@ class MediaResource extends Model
         return hash('sha256', str_replace('\\', '/', $relativePath));
     }
 
+    /**
+     * 公开可选元数据的统一校验规则（上传、原生编辑、管理 API 共用）。
+     * shot_date 必须是零填充的严格 Y-m-d，不做宽松日期归一化。
+     *
+     * @return array<string, array<int, string>>
+     */
+    public static function publicMetadataRules(): array
+    {
+        return [
+            'credit' => ['nullable', 'string', 'max:60'],
+            'venue' => ['nullable', 'string', 'max:80'],
+            'shot_date' => ['nullable', 'string', 'regex:/^\d{4}-\d{2}-\d{2}$/', 'date_format:Y-m-d'],
+        ];
+    }
+
     protected static function booted(): void
     {
         static::saving(function (MediaResource $resource): void {
@@ -82,6 +112,7 @@ class MediaResource extends Model
             'tags' => 'array',
             'metadata' => 'array',
             'taken_at' => 'datetime',
+            'shot_date' => 'date:Y-m-d',
             'duration_seconds' => 'float',
             'source_modified_at' => 'datetime',
             'missing_at' => 'datetime',
@@ -122,6 +153,18 @@ class MediaResource extends Model
         return $this->storage_source_id === null;
     }
 
+    /** 水印位置（旧记录 / 空值回退右下角）。 */
+    public function watermarkPosition(): string
+    {
+        return CornerWatermarkRenderer::normalizePosition($this->watermark_position);
+    }
+
+    /** 实际绘制的水印文字（空值回退站点默认 VisionSY）。 */
+    public function watermarkText(): string
+    {
+        return CornerWatermarkRenderer::resolveText($this->watermark_text);
+    }
+
     public function originalRelativePath(): string
     {
         return "media/{$this->storage_dir}/original.{$this->original_ext}";
@@ -144,6 +187,11 @@ class MediaResource extends Model
         return $query->where('status', MediaStatus::Active->value);
     }
 
+    public function scopeArchived(Builder $query): Builder
+    {
+        return $query->where('status', MediaStatus::Archived->value);
+    }
+
     public function scopeNotMissing(Builder $query): Builder
     {
         return $query->where(function (Builder $q) {
@@ -152,6 +200,38 @@ class MediaResource extends Model
         });
     }
 
+    /**
+     * 限定为用户实际可管理的素材范围，逐项对齐 MediaResourcePolicy::manage()：
+     * 系统管理员、已激活且组内可管理全部素材的用户可见全部；已激活的宣传部
+     * 成员仅见自己上传的；其余用户不返回任何记录。
+     *
+     * 该作用域只用于把归档列表收敛到调用者本就有权管理的记录，不授予管理能力。
+     */
+    public function scopeManageableBy(Builder $query, User $user): Builder
+    {
+        if ($user->isSystemAdmin()) {
+            return $query;
+        }
+
+        if ($user->isActive() && ($user->mediaGroupFlag('can_manage_media') ?? false)) {
+            return $query;
+        }
+
+        if ($user->isActive() && $user->role === UserRole::PropagandaMember) {
+            return $query->where('uploaded_by', $user->id);
+        }
+
+        return $query->whereRaw('1 = 0');
+    }
+
+    /**
+     * 关键词检索：标题、描述、原始文件名、相机、公开的署名/活动地点、
+     * 有效拍摄日期与标签文本子串，彼此为 OR。
+     * 有效日期优先取人工校正的 shot_date，未填写时才使用 taken_at 的日期部分。
+     * 文本条件使用显式 ESCAPE '!'，保证 % / _ / 反斜杠按字面量匹配。
+     * 标签先经 JSON 解码再做大小写不敏感子串匹配（见 whereTagKeyword），
+     * 因此 q 既能命中完整标签，也能命中标签片段（含 CJK / emoji）。
+     */
     public function scopeSearch(Builder $query, ?string $keyword): Builder
     {
         $keyword = trim((string) $keyword);
@@ -159,19 +239,101 @@ class MediaResource extends Model
             return $query;
         }
 
-        $escaped = str_replace(['%', '_'], ['\\%', '\\_'], $keyword);
-        $like = '%'.$escaped.'%';
+        $pattern = '%'.self::escapeLike($keyword).'%';
+        $table = $query->getModel()->getTable();
 
-        return $query->where(function (Builder $q) use ($like) {
-            $q->where('title', 'like', $like)
-                ->orWhere('description', 'like', $like)
-                ->orWhere('original_name', 'like', $like)
-                ->orWhere('tags', 'like', $like)
-                ->orWhere('camera', 'like', $like);
+        return $query->where(function (Builder $q) use ($table, $pattern, $keyword) {
+            $q->whereRaw("{$table}.title LIKE ? ESCAPE '!'", [$pattern])
+                ->orWhereRaw("{$table}.description LIKE ? ESCAPE '!'", [$pattern])
+                ->orWhereRaw("{$table}.original_name LIKE ? ESCAPE '!'", [$pattern])
+                ->orWhereRaw("{$table}.camera LIKE ? ESCAPE '!'", [$pattern])
+                ->orWhereRaw("{$table}.credit LIKE ? ESCAPE '!'", [$pattern])
+                ->orWhereRaw("{$table}.venue LIKE ? ESCAPE '!'", [$pattern])
+                // DATE()/COALESCE 在 MySQL/MariaDB 与 SQLite 下均可把日期列或
+                // datetime 归一为 Y-m-d，便于按选片日期直接检索。
+                ->orWhereRaw(
+                    "DATE(COALESCE({$table}.shot_date, {$table}.taken_at)) LIKE ? ESCAPE '!'",
+                    [$pattern]
+                )
+                ->orWhere(fn (Builder $tagged) => self::whereTagKeyword($tagged, $keyword, 'or'));
         });
     }
 
+    /** 标签精确匹配，空白参数不施加任何条件。 */
+    public function scopeTagged(Builder $query, ?string $tag): Builder
+    {
+        $tag = trim((string) $tag);
+
+        if ($tag === '') {
+            return $query;
+        }
+
+        return self::whereTagged($query, $tag);
+    }
+
+    /**
+     * MariaDB 11.4.14 的 JSON_CONTAINS 无法用未转义 Unicode 参数匹配 Eloquent
+     * 写入的转义 Unicode JSON（MDEV-41893）；JSON_NORMALIZE 同样无效。
+     * 因此 MySQL/MariaDB 改用 JSON_SEARCH 搜索标签标量。search_str 按 LIKE
+     * 解释，需用 '!' 显式转义 % / _ / !；SQLite 等驱动保留 JSON 包含语义。
+     */
+    private static function whereTagged(Builder $query, string $tag, string $boolean = 'and'): Builder
+    {
+        $connection = $query->getModel()->getConnection();
+
+        if (in_array($connection->getDriverName(), ['mysql', 'mariadb'], true)) {
+            $column = $connection->getQueryGrammar()->wrap($query->getModel()->getTable().'.tags');
+            $pattern = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $tag);
+
+            return $query->whereRaw(
+                "JSON_SEARCH(CONVERT({$column} USING utf8mb4) COLLATE utf8mb4_bin, 'one', ?, '!', '$[*]') IS NOT NULL",
+                [$pattern],
+                $boolean
+            );
+        }
+
+        return $query->whereJsonContains('tags', $tag, $boolean);
+    }
+
+    /**
+     * q 的标签条件：对 JSON 解码后的标签文本做子串匹配，与文本字段一样大小写不敏感。
+     * MySQL/MariaDB 使用 JSON_SEARCH：CONVERT 先解码 Eloquent 写入的转义 Unicode，
+     * utf8mb4_unicode_ci 负责大小写折叠；SQLite 使用 json_each 逐项解码。
+     * 通配符与转义符均按字面量处理，不会匹配原始序列化 JSON 的转义语法。
+     */
+    private static function whereTagKeyword(Builder $query, string $keyword, string $boolean = 'or'): Builder
+    {
+        $connection = $query->getModel()->getConnection();
+        $column = $connection->getQueryGrammar()->wrap($query->getModel()->getTable().'.tags');
+        $pattern = '%'.self::escapeLike($keyword).'%';
+
+        if (in_array($connection->getDriverName(), ['mysql', 'mariadb'], true)) {
+            return $query->whereRaw(
+                "JSON_SEARCH(CONVERT({$column} USING utf8mb4) COLLATE utf8mb4_unicode_ci, 'one', ?, '!', '$[*]') IS NOT NULL",
+                [$pattern],
+                $boolean
+            );
+        }
+
+        return $query->whereRaw(
+            "EXISTS (SELECT 1 FROM json_each({$column}) AS tag_values WHERE tag_values.value LIKE ? ESCAPE '!')",
+            [$pattern],
+            $boolean
+        );
+    }
+
+    private static function escapeLike(string $value): string
+    {
+        return str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $value);
+    }
+
     /* ---------- 展示辅助 ---------- */
+
+    /** 选片展示与检索使用的有效日期：人工校正优先，否则回退到文件拍摄时间。 */
+    public function effectiveShotDate(): ?Carbon
+    {
+        return $this->shot_date ?? $this->taken_at;
+    }
 
     public function humanSize(): string
     {
@@ -188,7 +350,30 @@ class MediaResource extends Model
 
     public function tagList(): array
     {
-        return array_values(array_filter(array_map('trim', (array) $this->tags)));
+        $tags = $this->tags;
+
+        // 历史数据可能把标签保存为单个标量而非数组，先安全包装。
+        if (! is_array($tags)) {
+            $tags = $tags === null ? [] : [$tags];
+        }
+
+        $list = [];
+
+        foreach ($tags as $tag) {
+            // 非标量结构不是合法标签，跳过以免展示或编辑页面抛异常。
+            if (! is_scalar($tag)) {
+                continue;
+            }
+
+            $tag = trim((string) $tag);
+
+            // 只丢弃空白字符串；合法的标签 "0" 必须保留。
+            if ($tag !== '') {
+                $list[] = $tag;
+            }
+        }
+
+        return $list;
     }
 
     public function derivativeStatusEnum(): ?DerivativeStatus
