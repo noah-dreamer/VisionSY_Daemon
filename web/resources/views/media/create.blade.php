@@ -9,34 +9,40 @@
             $initialWatermarkPosition = $defaultWatermarkPosition;
         }
         $watermarkMarkers = [
-            'top-left' => 'left-1.5 top-1.5',
-            'top-right' => 'right-1.5 top-1.5',
-            'bottom-left' => 'bottom-1.5 left-1.5',
-            'bottom-right' => 'bottom-1.5 right-1.5',
+            'top-left' => 'is-top-left',
+            'top-right' => 'is-top-right',
+            'bottom-left' => 'is-bottom-left',
+            'bottom-right' => 'is-bottom-right',
         ];
     @endphp
 
     <div class="member-page member-upload">
         <div class="member-shell">
 
-            <div class="member-page-head">
-                <a href="{{ route('media.index') }}" class="member-back">
-                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12l7.5-7.5M3 12h18"/></svg>
-                    返回媒体库
-                </a>
+            <header class="member-page-head">
+                <div class="member-page-head-top">
+                    <a href="{{ route('media.index') }}" class="member-back">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12l7.5-7.5M3 12h18"/></svg>
+                        返回媒体库
+                    </a>
+
+                    <a href="#upload-form-actions" class="member-button member-button--quiet member-head-submit">
+                        前往提交区
+                    </a>
+                </div>
 
                 <div class="member-page-head-row">
-                    <div>
-                        <p class="member-kicker">投稿 / CONTRIBUTE</p>
+                    <div class="member-page-head-title">
+                        <p class="member-kicker"><span class="member-dot" aria-hidden="true"></span>投稿上传</p>
                         <h1 class="member-title">上传素材</h1>
                     </div>
                     <p class="member-lede">
-                        上传文件与目录中已有的素材统一入库，后台自动生成预览；原图仅授权用户组可下载。单文件上限 {{ $maxUploadMb }} MB。
+                        上传图片或视频素材，单文件上限 {{ $maxUploadMb }} MB。
                     </p>
                 </div>
-            </div>
+            </header>
 
-            <form method="POST" action="{{ route('media.store') }}" enctype="multipart/form-data"
+            <form id="upload-form" method="POST" action="{{ route('media.store') }}" enctype="multipart/form-data"
                   class="member-form member-upload-form"
                   data-position="{{ $initialWatermarkPosition }}"
                   data-default-text="{{ $defaultWatermarkText }}"
@@ -180,9 +186,89 @@
 
                 <div class="member-form-main">
 
+                    <section class="member-form-section member-section--file" aria-labelledby="upload-file-title">
+                        <div class="member-form-section-head">
+                            <div>
+                                <h2 id="upload-file-title">选择文件</h2>
+                                <p>支持图片与视频；选择后自动生成预览，图片可实时查看水印位置。</p>
+                            </div>
+                        </div>
+
+                        <label for="file" id="file-dropzone"
+                               class="member-dropzone"
+                               :class="dragging ? 'is-dragging' : (fileName ? 'has-file' : '')"
+                               @dragover.prevent="dragging = true" @dragleave.prevent="dragging = false"
+                               @drop.prevent="dragging = false; setFile($event.dataTransfer.files)">
+                            <span class="member-dropzone-icon member-drop-art" aria-hidden="true">
+                                <svg viewBox="0 0 132 104" fill="none">
+                                    <rect class="member-drop-photo member-drop-photo--back" x="18" y="22" width="66" height="62" rx="9" transform="rotate(-8 51 53)"/>
+                                    <rect class="member-drop-photo member-drop-photo--mid" x="32" y="18" width="66" height="62" rx="9" transform="rotate(4 65 49)"/>
+                                    <rect class="member-drop-photo member-drop-photo--front" x="44" y="20" width="66" height="62" rx="9" transform="rotate(12 77 51)"/>
+                                    <path class="member-drop-landscape" d="m56 65 12-14 10 10 7-8 13 15" stroke-linecap="round" stroke-linejoin="round"/>
+                                    <circle class="member-drop-sun" cx="91" cy="39" r="5"/>
+                                    <g class="member-drop-plus">
+                                        <circle cx="105" cy="83" r="17"/>
+                                        <path d="M105 75v16M97 83h16" stroke-linecap="round"/>
+                                    </g>
+                                </svg>
+                            </span>
+
+                            <span class="member-dropzone-body">
+                                <template x-if="!fileName">
+                                    <span class="member-dropzone-copy">
+                                        <span class="member-dropzone-title">拖拽文件到此处，或点击选择</span>
+                                        <span class="member-dropzone-hint">聚焦后按 Enter 或空格也可选择文件。</span>
+                                    </span>
+                                </template>
+
+                                <template x-if="fileName">
+                                    <span class="member-dropzone-copy">
+                                        <span class="member-dropzone-title" x-text="fileName"></span>
+                                        <span class="member-dropzone-hint" x-text="'已选择 · ' + fileSize"></span>
+                                    </span>
+                                </template>
+                            </span>
+
+                            <span class="member-dropzone-action" aria-hidden="true">选择文件</span>
+
+                            <input id="file" name="file" type="file" class="sr-only" required
+                                   @change="setFile($event.target.files)" x-ref="input">
+                        </label>
+
+                        <div class="member-file-bar" x-show="fileName" x-cloak>
+                            <div class="member-file-preview">
+                                <div class="member-file-thumb">
+                                    <img x-show="previewUrl" :src="previewUrl" alt="已选图片预览" x-cloak>
+                                    <svg x-show="!previewUrl" class="member-file-thumb-fallback" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                                        <rect x="7" y="9" width="34" height="30" rx="5" stroke="currentColor" stroke-width="2"/>
+                                        <path d="m13 32 8-9 6 6 4-4 5 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                </div>
+                                <div class="member-file-meta">
+                                    <span class="member-micro-label">已选文件</span>
+                                    <strong x-text="fileName">—</strong>
+                                    <span x-text="fileSize">—</span>
+                                </div>
+                            </div>
+
+                            <div class="member-file-actions">
+                                <label for="file" class="member-file-button">重新选择</label>
+                                <button type="button" class="member-file-button member-file-button--danger" @click="clearFile()">
+                                    移除文件
+                                </button>
+                            </div>
+                        </div>
+
+                        <p class="member-form-note member-file-limit">上传后可在素材详情页查看处理进度。</p>
+
+                        <p class="sr-only" role="status" aria-live="polite"
+                           x-text="fileName ? '已选择文件 ' + fileName : '尚未选择文件'"></p>
+
+                        @error('file')<p class="form-error member-error-alert" role="alert">{{ $message }}</p>@enderror
+                    </section>
+
                     <section class="member-form-section member-section--source" aria-labelledby="upload-source-title">
                         <div class="member-form-section-head">
-                            <span class="member-section-index">01</span>
                             <div>
                                 <h2 id="upload-source-title">归属与图库</h2>
                                 <p>素材会归档到所选图库；图库列表跟随存储源筛选。</p>
@@ -222,68 +308,14 @@
                                 </div>
                             </div>
                         @else
-                            <p class="member-form-note">
+                            <p class="member-form-note member-source-note">
                                 当前没有可选的存储源或图库。提交后将归入系统默认根图库，由管理员在图库中统一整理。
                             </p>
                         @endif
                     </section>
 
-                    <section class="member-form-section member-section--file" aria-labelledby="upload-file-title">
-                        <div class="member-form-section-head">
-                            <span class="member-section-index">02</span>
-                            <div>
-                                <h2 id="upload-file-title">选择文件</h2>
-                                <p>拖拽或点击选择；上传后自动生成缩略图与可用预览。</p>
-                            </div>
-                        </div>
-
-                        <label for="file" id="file-dropzone"
-                               class="member-dropzone"
-                               :class="dragging ? 'is-dragging' : ''"
-                               @dragover.prevent="dragging = true" @dragleave.prevent="dragging = false"
-                               @drop.prevent="dragging = false; setFile($event.dataTransfer.files)">
-                            <span class="member-dropzone-icon" aria-hidden="true">
-                                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5"/></svg>
-                            </span>
-
-                            <template x-if="!fileName">
-                                <span class="member-dropzone-copy">
-                                    <span class="member-dropzone-title">拖拽文件到此处，或点击选择</span>
-                                    <span class="member-dropzone-hint">聚焦后按 Enter 或空格也可选择文件。</span>
-                                </span>
-                            </template>
-
-                            <template x-if="fileName">
-                                <span class="member-dropzone-copy">
-                                    <span class="member-dropzone-title" x-text="fileName"></span>
-                                    <span class="member-dropzone-hint" x-text="'已选择 · ' + fileSize"></span>
-                                </span>
-                            </template>
-
-                            <input id="file" name="file" type="file" class="sr-only" required
-                                   @change="setFile($event.target.files)" x-ref="input">
-                        </label>
-
-                        <div class="member-file-bar">
-                            <p class="member-form-note">单文件上限 {{ $maxUploadMb }} MB。上传后可在素材详情页查看处理进度。</p>
-
-                            <div class="member-file-actions" x-show="fileName" x-cloak>
-                                <button type="button" class="member-file-button" @click="clearFile()">
-                                    移除文件
-                                </button>
-                                <label for="file" class="member-file-button">重新选择</label>
-                            </div>
-                        </div>
-
-                        <p class="sr-only" role="status" aria-live="polite"
-                           x-text="fileName ? '已选择文件 ' + fileName : '尚未选择文件'"></p>
-
-                        @error('file')<p class="form-error" role="alert">{{ $message }}</p>@enderror
-                    </section>
-
                     <section class="member-form-section member-section--info" aria-labelledby="upload-info-title">
                         <div class="member-form-section-head">
-                            <span class="member-section-index">03</span>
                             <div>
                                 <h2 id="upload-info-title">素材信息</h2>
                                 <p>标题用于检索；署名、地点与拍摄日期帮助归档和署名。</p>
@@ -291,82 +323,102 @@
                         </div>
 
                         <div class="member-field-stack">
-                            <x-field name="title" label="标题" :value="old('title')"
-                                     placeholder="例如：2026 校运会开幕式 · 入场式" required :maxlength="120" />
+                            <div class="member-field-primary">
+                                <x-field name="title" label="标题" :value="old('title')"
+                                         placeholder="例如：2026 校运会开幕式 · 入场式" required :maxlength="120" />
+                            </div>
 
                             <div class="member-public-fields">
                                 @include('media._public-metadata-fields', ['resource' => null])
                             </div>
 
-                            <div>
-                                <label for="description" class="form-label">描述（可选）</label>
-                                <textarea id="description" name="description" rows="3" maxlength="2000"
-                                          class="form-input" placeholder="拍摄场合、人物、注意事项等">{{ old('description') }}</textarea>
-                                @error('description')<p class="form-error">{{ $message }}</p>@enderror
-                            </div>
+                            <div class="member-field-secondary">
+                                <p class="member-field-group-label">描述与标签</p>
+                                <div class="member-field-stack">
+                                    <div>
+                                        <label for="description" class="form-label">描述（可选）</label>
+                                        <textarea id="description" name="description" rows="3" maxlength="2000"
+                                                  class="form-input" placeholder="拍摄场合、人物、注意事项等">{{ old('description') }}</textarea>
+                                        @error('description')<p class="form-error">{{ $message }}</p>@enderror
+                                    </div>
 
-                            <x-tag-input name="tags" :value="old('tags')" />
+                                    <x-tag-input name="tags" :value="old('tags')" />
+                                </div>
+                            </div>
                         </div>
                     </section>
 
                     <section class="member-form-section member-section--watermark" aria-labelledby="watermark-title">
                         <div class="member-form-section-head">
-                            <span class="member-section-index">04</span>
                             <div>
                                 <h2 id="watermark-title">水印设置</h2>
                                 <p>仅作用于缩略图、预览图与带水印下载图，原图保持原样。</p>
                             </div>
                         </div>
 
-                        <fieldset class="member-watermark-fieldset">
-                            <legend class="form-label">水印位置</legend>
+                        <div class="member-watermark-layout">
+                            <div class="member-watermark-controls">
+                                <fieldset class="member-watermark-fieldset">
+                                    <legend class="form-label">水印位置</legend>
 
-                            <div class="member-watermark-grid">
-                                @foreach($watermarkPositions as $value => $label)
-                                    <label class="member-position-card {{ $initialWatermarkPosition === $value ? 'is-selected' : '' }}"
-                                           :class="position === '{{ $value }}' ? 'is-selected' : ''">
-                                        <input type="radio" name="watermark_position" value="{{ $value }}"
-                                               class="sr-only"
-                                               @checked($initialWatermarkPosition === $value)
-                                               @change="position = $event.target.value">
-                                        <span class="member-position-tile">
-                                            <span class="absolute {{ $watermarkMarkers[$value] }} inline-flex items-center gap-1">
-                                                <img src="{{ asset('images/brand/logo.png') }}" alt=""
-                                                     class="h-2.5 w-2.5 object-contain invert drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)]">
-                                                <span class="h-1 w-3 rounded-sm bg-white shadow-[0_1px_1px_rgba(0,0,0,0.8)]"></span>
-                                            </span>
-                                        </span>
-                                        <span class="member-position-label">
-                                            <span class="member-position-check" aria-hidden="true">
-                                                <svg class="h-2.5 w-2.5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L8 12.6l7.3-7.3a1 1 0 0 1 1.4 0Z" clip-rule="evenodd"/></svg>
-                                            </span>
-                                            {{ $label }}
-                                        </span>
-                                    </label>
-                                @endforeach
+                                    <div class="member-watermark-grid">
+                                        @foreach($watermarkPositions as $value => $label)
+                                            <label class="member-position-card {{ $initialWatermarkPosition === $value ? 'is-selected' : '' }}"
+                                                   :class="position === '{{ $value }}' ? 'is-selected' : ''">
+                                                <input type="radio" name="watermark_position" value="{{ $value }}"
+                                                       class="sr-only"
+                                                       @checked($initialWatermarkPosition === $value)
+                                                       @change="position = $event.target.value">
+                                                <span class="member-position-tile">
+                                                    <span class="member-position-mark {{ $watermarkMarkers[$value] }}">
+                                                        <img src="{{ asset('images/brand/logo.png') }}" alt=""
+                                                             class="member-position-logo">
+                                                        <span class="member-position-line"></span>
+                                                    </span>
+                                                </span>
+                                                <span class="member-position-label">
+                                                    <span class="member-position-check" aria-hidden="true">
+                                                        <svg class="h-2.5 w-2.5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L8 12.6l7.3-7.3a1 1 0 0 1 1.4 0Z" clip-rule="evenodd"/></svg>
+                                                    </span>
+                                                    {{ $label }}
+                                                </span>
+                                            </label>
+                                        @endforeach
+                                    </div>
+
+                                    @error('watermark_position')<p class="form-error">{{ $message }}</p>@enderror
+                                </fieldset>
+
+                                <div class="member-watermark-text">
+                                    <div class="member-watermark-meta">
+                                        <label for="watermark_text" class="form-label mb-0">水印文字</label>
+                                        <span class="member-counter" :class="count > 20 ? 'is-over' : ''"
+                                              x-text="count + ' / 20'">0 / 20</span>
+                                    </div>
+                                    <input id="watermark_text" name="watermark_text" type="text"
+                                           class="form-input" autocomplete="off"
+                                           value="{{ old('watermark_text') }}" maxlength="40"
+                                           placeholder="留空使用 {{ $defaultWatermarkText }}"
+                                           @input="onTextInput($event)">
+                                    <p class="form-hint">
+                                        最多 20 个字符，留空时使用站点默认「{{ $defaultWatermarkText }}」；部分特殊符号能否显示取决于服务器字体。
+                                    </p>
+                                    @error('watermark_text')<p class="form-error">{{ $message }}</p>@enderror
+                                </div>
                             </div>
 
-                            @error('watermark_position')<p class="form-error">{{ $message }}</p>@enderror
-                        </fieldset>
-
-                        <div class="member-watermark-text">
-                            <div class="member-watermark-meta">
-                                <label for="watermark_text" class="form-label mb-0">水印文字</label>
-                                <span class="member-counter" :class="count > 20 ? 'text-red-500' : ''"
-                                      x-text="count + ' / 20'">0 / 20</span>
+                            <div class="member-watermark-live" role="img" :aria-label="'水印预览：' + positionLabel + '，' + previewText">
+                                <div class="member-live-stage">
+                                    <span class="member-live-watermark" :class="'is-' + position">
+                                        <img src="{{ asset('images/brand/logo.png') }}" alt="VisionSY" class="member-live-logo">
+                                        <span class="member-live-text" x-text="previewText">{{ $defaultWatermarkText }}</span>
+                                    </span>
+                                </div>
+                                <p class="member-live-caption">
+                                    实时预览 · <span x-text="positionLabel">右下角</span>
+                                </p>
                             </div>
-                            <input id="watermark_text" name="watermark_text" type="text"
-                                   class="form-input" autocomplete="off"
-                                   value="{{ old('watermark_text') }}" maxlength="40"
-                                   placeholder="留空使用 {{ $defaultWatermarkText }}"
-                                   @input="onTextInput($event)">
-                            <p class="form-hint">
-                                最多 20 个字符，留空时使用站点默认「{{ $defaultWatermarkText }}」；部分特殊符号能否显示取决于服务器字体。
-                            </p>
-                            @error('watermark_text')<p class="form-error">{{ $message }}</p>@enderror
                         </div>
-
-                        <p class="member-form-note">水印固定在一个角落，并自动适配深浅背景；位置预览仅在本机生成，不会上传或读取原图内容。</p>
                     </section>
                 </div>
 
@@ -374,7 +426,7 @@
                     <div class="member-aside-card">
                         <div class="member-aside-head">
                             <div>
-                                <p class="member-kicker">WATERMARK / 预览</p>
+                                <p class="member-kicker">文件预览</p>
                                 <h2 id="upload-preview-title">位置预览</h2>
                             </div>
                             <span class="member-tag" x-text="positionLabel">右下角</span>
@@ -386,26 +438,23 @@
                             </template>
 
                             <div class="member-preview-empty" x-show="!previewUrl">
-                                <span class="member-preview-glyph" aria-hidden="true">影</span>
-                                <span>选择图片后，在这里检查水印位置</span>
+                                <svg class="member-preview-aperture" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                                    <circle cx="24" cy="24" r="16" stroke="currentColor" stroke-width="1.6"/>
+                                    <path d="M24 8v8M39 28l-8-4M15 39l4-7M9 20l8 4M33 9l-4 7M15 9l9 15M39 20l-9 15M9 28l9-15" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".45"/>
+                                    <circle cx="24" cy="24" r="5" stroke="currentColor" stroke-width="1.6"/>
+                                </svg>
+                                <span>图片素材可在此预览水印位置</span>
                             </div>
 
-                            <span class="member-preview-watermark absolute inline-flex max-w-[70%] items-center gap-1.5 rounded-lg bg-black/25 px-2 py-1 shadow-lg backdrop-blur-[1px] sm:gap-2 sm:px-2.5 sm:py-1.5"
-                                  :class="{
-                                      'left-2 top-2 sm:left-3 sm:top-3': position === 'top-left',
-                                      'right-2 top-2 sm:right-3 sm:top-3': position === 'top-right',
-                                      'left-2 bottom-2 sm:left-3 sm:bottom-3': position === 'bottom-left',
-                                      'right-2 bottom-2 sm:right-3 sm:bottom-3': position === 'bottom-right',
-                                  }">
+                            <span class="member-preview-watermark" :class="'is-' + position">
                                 <img src="{{ asset('images/brand/logo.png') }}" alt="VisionSY"
-                                     class="h-5 w-5 shrink-0 object-contain invert drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] sm:h-7 sm:w-7">
-                                <span class="min-w-0 truncate text-[11px] font-semibold text-white sm:text-sm"
-                                      style="text-shadow: 0 1px 2px rgba(0,0,0,.9), 0 0 5px rgba(0,0,0,.65);"
+                                     class="member-preview-logo">
+                                <span class="member-preview-text"
                                       x-text="previewText"></span>
                             </span>
                         </div>
 
-                        <p class="member-preview-caption">位置预览 · 仅本机</p>
+                        <p class="member-preview-caption">位置预览</p>
 
                         <dl class="member-aside-facts">
                             <div>
@@ -425,15 +474,11 @@
                                 <dd x-text="previewText">VisionSY</dd>
                             </div>
                         </dl>
-
-                        <p class="member-aside-note">
-                            本机图片仅通过浏览器临时地址解码展示，不上传、不读取内容；原图保持原样。
-                        </p>
                     </div>
                 </aside>
 
-                <div class="member-form-actions">
-                    <button type="submit" class="member-button member-button--primary member-submit" :disabled="submitting">
+                <div id="upload-form-actions" class="member-form-actions">
+                    <button type="submit" id="upload-submit" class="member-button member-button--primary member-submit" :disabled="submitting">
                         <span x-show="!submitting">上传到图库</span>
                         <span x-show="submitting" x-cloak class="inline-flex items-center gap-2">
                             <svg class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v4a4 4 0 0 0-4 4H4Z"/></svg>

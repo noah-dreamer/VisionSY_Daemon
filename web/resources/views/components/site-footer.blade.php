@@ -1,20 +1,20 @@
-<footer class="border-t border-ink-300 bg-ink-50">
-    <div class="shell py-10 sm:py-12">
-        <div class="grid gap-10 md:grid-cols-[1.15fr_0.8fr_1fr] md:gap-12 lg:gap-20">
-            <div>
-                <a href="{{ route('home') }}" class="inline-flex min-h-11 items-center gap-3">
-                    <img src="{{ asset('images/brand/logo.png') }}" class="h-10 w-10 object-contain" alt="VisionSY">
-                    <span class="flex flex-col leading-none">
-                        <span class="text-[15px] font-semibold tracking-tight text-ink-900">VisionSY</span>
-                        <span class="mt-1 text-[11px] tracking-[0.08em] text-ink-500">校园媒体资产管理系统</span>
+<footer class="site-footer">
+    <div class="shell site-footer-inner">
+        <div class="site-footer-grid">
+            <div class="site-footer-brand">
+                <a href="{{ route('home') }}" class="site-footer-logo-link">
+                    <img src="{{ asset('images/brand/logo.png') }}" class="site-footer-logo" alt="VisionSY">
+                    <span class="site-footer-logo-text">
+                        <span class="site-footer-name">VisionSY</span>
+                        <span class="site-footer-sub">校园影像库</span>
                     </span>
                 </a>
-                <p class="mt-4 max-w-xs text-sm leading-[1.8] text-ink-600">
+                <p class="site-footer-copy">
                     统一归档校园照片、视频与设计素材，按账号权限浏览、检索与取用。
                 </p>
             </div>
 
-            <nav class="grid grid-cols-2 content-start gap-x-7" aria-label="页脚导航">
+            <nav class="site-footer-nav" aria-label="页脚导航">
                 <a href="{{ route('media.index', ['view' => 'photos']) }}" class="edition-footer-link">全部素材</a>
                 <a href="{{ route('media.galleries.index') }}" class="edition-footer-link">图库</a>
                 <a href="{{ route('home') }}#guide" class="edition-footer-link">使用指南</a>
@@ -27,22 +27,22 @@
                 @endauth
             </nav>
 
-            <div class="md:justify-self-end">
-                <p class="font-meta text-[10px] uppercase tracking-[0.18em] text-ink-500">学校 / School</p>
-                {{-- 校名原始文件：深色版本用于纸白页脚，比例不改。 --}}
+            <div class="site-footer-school">
+                <p class="site-footer-label">学校宣传部 · 校园影像档案</p>
+                {{-- 校名原始文件：深色版本用于冷白页脚，比例不改。 --}}
                 <img src="{{ asset('images/brand/ssyzx-dark.png') }}"
                      alt="湖北省武昌实验中学 · HuBei Wuchang Experimental High School"
-                     class="mt-3 h-8 w-auto opacity-90" loading="lazy">
-                <p class="mt-3 text-xs leading-[1.8] text-ink-500">
+                     class="site-footer-school-mark" loading="lazy">
+                <p class="site-footer-school-copy">
                     湖北省武昌实验中学<br>
-                    学校宣传部 · 校园影像档案
+                    校园影像的归档、检索与分级取用
                 </p>
             </div>
         </div>
 
-        <div class="mt-10 flex flex-col gap-2 border-t border-ink-200 pt-4 text-[11px] text-ink-500 sm:flex-row sm:items-center sm:justify-between">
+        <div class="site-footer-bottom">
             <p>© {{ date('Y') }} VisionSY · 学校宣传部</p>
-            <p class="font-meta uppercase tracking-[0.16em]">Campus Image Archive</p>
+            <p>取景 · 归档 · 取用</p>
         </div>
     </div>
 </footer>

@@ -30,37 +30,20 @@
         || $selectedTag !== ''
         || ($showType && $type !== '');
     $hasSelectedTag = $selectedTag !== '';
+    $searchClass = 'library-search '.($showType ? 'library-search--typed' : 'library-search--simple');
 @endphp
 
-<form method="GET" action="{{ $action }}" role="search" aria-label="{{ $formLabel }}" class="library-search" data-library-search-form>
+<form method="GET" action="{{ $action }}" role="search" aria-label="{{ $formLabel }}" {{ $attributes->merge(['class' => $searchClass]) }} data-library-search-form>
     @foreach ($hidden as $name => $value)
         @if ($value !== null && $value !== '')
             <input type="hidden" name="{{ $name }}" value="{{ $value }}">
         @endif
     @endforeach
 
-    <div class="library-search__head">
-        @if ($formLabel !== '')
-            <p class="library-search__label">{{ $formLabel }}</p>
-        @endif
-
-        <p class="library-search__shortcut" data-search-shortcut-hint hidden>
-            <span>按 <kbd class="library-kbd">/</kbd> 聚焦搜索</span>
-            <button type="button"
-                    class="library-search__shortcut-dismiss"
-                    data-search-shortcut-dismiss
-                    aria-label="隐藏快捷键提示">
-                <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>
-                </svg>
-            </button>
-        </p>
-    </div>
-
     <div class="library-search__row">
         <div class="library-search__field">
             <label for="{{ $keywordId }}" class="sr-only">{{ $searchLabel }}</label>
-            <svg class="library-search__icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <svg class="library-search__icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z"/>
             </svg>
             <input id="{{ $keywordId }}"
@@ -72,6 +55,18 @@
                    class="form-input library-search__input"
                    data-library-search-input
                    @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif>
+
+            <p class="library-search__shortcut" data-search-shortcut-hint hidden>
+                <span>按 <kbd class="library-kbd">/</kbd> 聚焦</span>
+                <button type="button"
+                        class="library-search__shortcut-dismiss"
+                        data-search-shortcut-dismiss
+                        aria-label="隐藏快捷键提示">
+                    <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </p>
         </div>
 
         @if ($showType)
@@ -86,50 +81,52 @@
             </div>
         @endif
 
-        <button type="submit" class="library-btn library-btn--primary library-search__submit">
-            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <details class="library-search__tags" data-tag-filter @if ($hasSelectedTag) open @endif>
+            <summary class="library-search__tags-summary">
+                <span class="library-search__tags-title">
+                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 0 0 3 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581a2.25 2.25 0 0 0 3.182 0l4.318-4.318a2.25 2.25 0 0 0 0-3.182l-9.581-9.581A2.25 2.25 0 0 0 9.568 3Z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 6h.008v.008H6V6Z"/>
+                    </svg>
+                    <span class="library-search__tags-text">按标签筛选</span>
+                    <span class="library-search__tags-short">标签</span>
+                </span>
+                @if ($hasSelectedTag)
+                    <span class="library-search__tag-selected">{{ $selectedTag }}</span>
+                @endif
+                <svg class="library-search__chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/>
+                </svg>
+            </summary>
+
+            <div class="library-search__tag-field">
+                <label for="{{ $tagId }}" class="library-search__field-label">{{ $tagLabel }}</label>
+                <input id="{{ $tagId }}"
+                       type="search"
+                       name="tag"
+                       value="{{ $selectedTag }}"
+                       maxlength="80"
+                       placeholder="{{ $tagPlaceholder }}"
+                       class="form-input library-search__input"
+                       @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif>
+                <div class="library-search__tag-actions">
+                    <p class="library-search__tag-help">输入完整标签后搜索，区分大小写。</p>
+                    <button type="submit" class="library-btn library-btn--primary library-btn--sm">应用标签</button>
+                </div>
+            </div>
+        </details>
+
+        <button type="submit" class="library-btn library-btn--primary library-search__submit" aria-label="搜索">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z"/>
             </svg>
-            搜索
+            <span class="library-search__submit-label">搜索</span>
         </button>
 
         @if ($resetUrl && $hasActiveFilters)
             <a href="{{ $resetUrl }}" class="library-search__reset">清除全部筛选</a>
         @endif
     </div>
-
-    <details class="library-search__tags" data-tag-filter @if ($hasSelectedTag) open @endif>
-        <summary class="library-search__tags-summary">
-            <span class="library-search__tags-title">
-                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 0 0 3 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581a2.25 2.25 0 0 0 3.182 0l4.318-4.318a2.25 2.25 0 0 0 0-3.182l-9.581-9.581A2.25 2.25 0 0 0 9.568 3Z"/>
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 6h.008v.008H6V6Z"/>
-                </svg>
-                按标签筛选
-            </span>
-            @if ($hasSelectedTag)
-                <span class="library-search__tag-selected">{{ $selectedTag }}</span>
-            @else
-                <span class="library-search__tags-note">精确匹配</span>
-            @endif
-            <svg class="library-search__chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/>
-            </svg>
-        </summary>
-
-        <div class="library-search__tag-field">
-            <label for="{{ $tagId }}" class="library-search__field-label">{{ $tagLabel }}</label>
-            <input id="{{ $tagId }}"
-                   type="search"
-                   name="tag"
-                   value="{{ $selectedTag }}"
-                   maxlength="80"
-                   placeholder="{{ $tagPlaceholder }}"
-                   class="form-input library-search__input"
-                   @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif>
-            <p class="library-search__tag-help">输入完整标签后按 Enter 搜索；标签区分大小写。</p>
-        </div>
-    </details>
 
     @if ($scopeHint)
         <p id="{{ $scopeId }}" class="sr-only">{{ $scopeHint }}</p>

@@ -11,10 +11,16 @@
 
 <div {{ $attributes->merge(['class' => 'library-empty']) }}>
     <div class="library-empty__icon" aria-hidden="true">
-        <svg fill="none" viewBox="0 0 32 32" stroke="currentColor" stroke-width="1.3">
-            <rect x="4.75" y="6.75" width="22.5" height="18.5"/>
-            <path stroke-linecap="round" d="M4.75 11.25h22.5M9 6.75v4.5M15.75 15.5a3.25 3.25 0 1 1 6.5 0 3.25 3.25 0 0 1-6.5 0Z"/>
-            <path stroke-linecap="round" stroke-linejoin="round" d="m8.5 21.5 4.25-4.25 3.25 3.25 3-3 4.5 4.5"/>
+        <svg viewBox="0 0 160 112" fill="none" focusable="false">
+            <rect x="8" y="8" width="144" height="96" rx="14" fill="#eaf0ff"/>
+            <path d="M34 78 86 26h26L60 78H34Z" fill="#2354eb"/>
+            <path d="M72 78 116 34h18L90 78H72Z" fill="#1b46cf" opacity=".72"/>
+            <rect x="38" y="32" width="62" height="44" rx="8" fill="#fff" stroke="#2354eb" stroke-width="2.4"/>
+            <circle cx="69" cy="54" r="10" stroke="#2354eb" stroke-width="2.4"/>
+            <path d="M69 44 75.7 54M79 54 69 60.7M69 64 62.3 54M59 54 69 47.3" stroke="#2354eb" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="69" cy="54" r="2.6" fill="#2354eb"/>
+            <path d="M22 22v10M22 22h10M138 22h-10M138 22v10M22 90v-10M22 90h10M138 90h-10M138 90v-10" stroke="#10182c" stroke-width="2.6" stroke-linecap="square"/>
+            <circle cx="124" cy="54" r="5" fill="#2354eb"/>
         </svg>
     </div>
 
