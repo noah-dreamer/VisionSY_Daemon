@@ -11,7 +11,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="flex min-h-screen flex-col bg-ink-50 text-ink-900">
-    <a href="#main" class="skip-link">跳转到主要内容</a>
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[80] focus:rounded focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:shadow-lift">跳转到主要内容</a>
 
     {{-- 阅读进度条（app.js 更新 --scroll-progress） --}}
     <div id="scroll-progress" class="fixed inset-x-0 top-0 z-[70] h-[2px] bg-brand-600" aria-hidden="true"></div>
@@ -43,7 +43,7 @@
     </svg>
 
     {{-- 校园实景原图本身带 0.20 透明度；用 alpha 传递函数还原不透明度。
-         只定义滤镜，不改动上方液态玻璃的位移与色散实现；颜色仍由页面光照层控制。 --}}
+         只定义滤镜，不改动上方液态玻璃的位移与色散实现；颜色仍由页面遮罩控制。 --}}
     <svg aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
         <defs>
             <filter id="campus-print">
@@ -54,22 +54,24 @@
         </defs>
     </svg>
 
+    @php $overHero = trim($__env->yieldContent('over-hero')) === '1'; @endphp
+
     {{-- ==================== 悬浮液态玻璃导航（背景感知自适应亮暗） ==================== --}}
     <header
         x-data="{ menu: false }"
         @keydown.escape.window="menu = false"
-        class="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-5 sm:pt-4 nav-tone-light">
+        class="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-5 sm:pt-4 {{ $overHero ? 'nav-tone-dark' : 'nav-tone-light' }}">
 
         {{-- nav-bar 标识顶部导航条（区别于下方移动抽屉）。
              nav-tone-{dark|light} 由 app.js initNavToneAwareness 按背后 section 深浅写入 header，
              --nav-fg / --nav-fg-muted 在 app.css 内据此切换文字与玻璃配色。 --}}
-        <div class="nav-bar liquid-glass-dark mx-auto flex h-12 max-w-shell items-center gap-1.5 px-3.5 sm:px-5">
+        <div class="nav-bar liquid-glass-dark mx-auto flex h-12 max-w-shell items-center gap-1.5 px-3.5 transition-all duration-300 sm:px-5">
 
             <a href="{{ route('home') }}" class="group relative z-10 inline-flex min-h-11 items-center gap-2.5">
                 <img src="{{ asset('images/brand/logo.png') }}" class="nav-logo-paper h-9 w-9 object-contain" alt="VisionSY">
                 <span class="flex flex-col leading-none">
-                    <span class="text-[15px] font-bold tracking-[-0.01em] text-[color:var(--nav-fg)]">VisionSY</span>
-                    <span class="mt-1 hidden text-[11px] font-medium tracking-[0.02em] text-[color:var(--nav-fg-muted)] sm:block">校园影像库</span>
+                    <span class="text-[15px] font-semibold tracking-tight text-[color:var(--nav-fg)]">VisionSY</span>
+                    <span class="mt-1 hidden text-[10px] font-medium tracking-[0.12em] text-[color:var(--nav-fg-muted)] sm:block">校园影像档案</span>
                 </span>
             </a>
 
@@ -80,26 +82,26 @@
             </span>
 
             {{-- 桌面操作区：媒体库、指南与身份入口始终可达 --}}
-            <nav class="relative z-10 ml-auto hidden items-center gap-0.5 md:flex" aria-label="主导航">
+            <nav class="relative z-10 ml-auto hidden items-center gap-1 md:flex" aria-label="主导航">
                 <a href="{{ route('media.index') }}" class="nav-top-link"
                    @if (request()->routeIs('media.*')) aria-current="page" @endif>媒体库</a>
                 <a href="{{ route('home') }}#guide" class="nav-top-link">使用指南</a>
                 @auth
                     <a href="{{ route('dashboard') }}" class="nav-top-link">个人中心</a>
                     <a href="{{ route('settings.index') }}" class="nav-top-link hidden lg:inline-flex">账号设置</a>
-                    <form method="POST" action="{{ route('logout') }}" class="ml-1.5">
+                    <form method="POST" action="{{ route('logout') }}" class="ml-1">
                         @csrf
                         <button type="submit" class="capsule-bar-btn-dark-filled">退出</button>
                     </form>
                 @else
                     <a href="{{ route('login') }}" class="nav-top-link">登录</a>
-                    <a href="{{ route('register') }}" class="capsule-bar-btn-dark-filled ml-1.5">注册账号</a>
+                    <a href="{{ route('register') }}" class="capsule-bar-btn-dark-filled ml-1">注册账号</a>
                 @endauth
             </nav>
 
             {{-- 移动端菜单按钮 --}}
             <button type="button"
-                    class="nav-menu-btn relative z-10 -mr-1 ml-auto inline-flex h-11 w-11 items-center justify-center rounded-xl text-[color:var(--nav-fg)] transition md:hidden"
+                    class="nav-menu-btn relative z-10 -mr-1 ml-auto inline-flex h-11 w-11 items-center justify-center rounded-lg text-[color:var(--nav-fg)] transition md:hidden"
                     @click="menu = !menu"
                     :aria-expanded="menu"
                     :aria-label="menu ? '关闭菜单' : '打开菜单'"
@@ -118,7 +120,7 @@
              x-transition:leave="transition duration-150 ease-in"
              x-transition:leave-start="translate-y-0 opacity-100"
              x-transition:leave-end="-translate-y-2 opacity-0"
-             class="nav-drawer liquid-glass-dark mx-auto mt-2 max-w-shell md:hidden">
+             class="nav-drawer liquid-glass-dark mx-auto mt-2 max-w-shell rounded-2xl md:hidden">
             <nav class="relative z-10 flex flex-col gap-0.5 p-3" aria-label="移动端导航">
                 <a href="{{ route('media.index', ['view' => 'photos']) }}" class="nav-drawer-link" @click="menu = false">
                     <span>全部素材<small>按活动、署名与地点检索全部素材</small></span>
@@ -164,7 +166,9 @@
         </div>
     </header>
 
-    <main id="main" class="flex flex-1 flex-col pt-[4.25rem]" data-nav-tone="light">
+    {{-- 内页（非 hero 页）默认 light tone：悬浮导航呈现与首页白底区一致的熏色玻璃质感；
+         带 hero 的页面由各 section 自行声明 data-nav-tone。 --}}
+    <main id="main" class="flex flex-1 flex-col {{ $overHero ? '' : 'pt-16' }}" data-nav-tone="{{ $overHero ? 'dark' : 'light' }}">
         @yield('content')
     </main>
 

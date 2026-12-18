@@ -21,10 +21,6 @@
             ? config('management.dashboard_url')
             : route($item['route']);
     };
-
-    $currentSettingsItem = collect($visibleGroups)
-        ->flatMap(fn ($group) => $group['items'])
-        ->first(fn ($item) => request()->routeIs($item['match']));
 @endphp
 
 <div class="member-settings">
@@ -33,13 +29,11 @@
         {{-- 桌面端：固定设置导航 --}}
         <aside class="member-settings-rail" aria-label="设置导航">
             <div class="member-settings-railhead">
-                <div class="member-settings-brandline">
-                    <img src="{{ asset('images/brand/logo.png') }}" alt="VisionSY" class="member-settings-logo">
-                    <div>
-                        <p class="member-kicker">账户设置</p>
-                        <p>{{ $settingsIsAdmin ? '个人中心与系统管理' : '个人中心与账户安全' }}</p>
-                    </div>
-                </div>
+                <p class="member-kicker">
+                    <span class="member-dot" aria-hidden="true"></span>
+                    账户 / SETTINGS
+                </p>
+                <p>{{ $settingsIsAdmin ? '个人中心与系统管理' : '个人中心与账户安全' }}</p>
             </div>
 
             <nav class="member-settings-nav">
@@ -63,7 +57,7 @@
                                         fill="none"
                                         viewBox="0 0 24 24"
                                         stroke="currentColor"
-                                        stroke-width="1.7"
+                                        stroke-width="1.6"
                                         aria-hidden="true"
                                     >
                                         <path
@@ -89,77 +83,47 @@
 
         <div class="member-settings-body">
 
-            {{-- 移动端：紧凑可展开设置导航 --}}
+            {{-- 移动端：横向设置导航 --}}
             <div class="member-settings-mobile">
-                <details class="member-mobile-menu">
-                    <summary class="member-mobile-summary">
-                        <span class="member-mobile-summary-icon" aria-hidden="true">
-                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="{{ $currentSettingsItem['icon'] ?? 'M4 6h16M4 12h16M4 18h16' }}"/>
-                            </svg>
-                        </span>
-                        <span class="member-mobile-summary-copy">
-                            <span class="member-mobile-summary-label">设置导航</span>
-                            <span class="member-mobile-summary-current">{{ $currentSettingsItem['label'] ?? '选择设置项' }}</span>
-                        </span>
-                        <svg class="member-mobile-summary-chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/>
-                        </svg>
-                    </summary>
+                <nav class="member-mobile-nav" aria-label="设置导航">
+                    @foreach ($visibleGroups as $group)
+                        <span class="member-mobile-group">{{ $group['label'] }}</span>
 
-                    <nav class="member-mobile-nav" aria-label="设置导航">
-                        @forelse ($visibleGroups as $group)
-                            <div class="member-mobile-group">
-                                <span class="member-mobile-group-label">{{ $group['label'] }}</span>
+                        @foreach ($group['items'] as $item)
+                            @php
+                                $isCurrent = request()->routeIs($item['match']);
+                            @endphp
 
-                                <div class="member-mobile-links">
-                                    @foreach ($group['items'] as $item)
-                                        @php
-                                            $isCurrent = request()->routeIs($item['match']);
-                                        @endphp
+                            <a
+                                href="{{ $settingsNavUrl($item) }}"
+                                @if ($isCurrent) aria-current="page" @endif
+                                class="member-mobile-link {{ $isCurrent ? 'is-current' : '' }}"
+                            >
+                                <svg
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    stroke="currentColor"
+                                    stroke-width="1.7"
+                                    aria-hidden="true"
+                                >
+                                    <path
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        d="{{ $item['icon'] }}"
+                                    />
+                                </svg>
 
-                                        <a
-                                            href="{{ $settingsNavUrl($item) }}"
-                                            @if ($isCurrent) aria-current="page" @endif
-                                            class="member-mobile-link {{ $isCurrent ? 'is-current' : '' }}"
-                                        >
-                                            <svg
-                                                fill="none"
-                                                viewBox="0 0 24 24"
-                                                stroke="currentColor"
-                                                stroke-width="1.75"
-                                                aria-hidden="true"
-                                            >
-                                                <path
-                                                    stroke-linecap="round"
-                                                    stroke-linejoin="round"
-                                                    d="{{ $item['icon'] }}"
-                                                />
-                                            </svg>
-
-                                            <span>{{ $item['label'] }}</span>
-                                        </a>
-                                    @endforeach
-                                </div>
-                            </div>
-                        @empty
-                            <p class="member-nav-empty">暂无可用的设置项。</p>
-                        @endforelse
-                    </nav>
-                </details>
+                                <span>{{ $item['label'] }}</span>
+                            </a>
+                        @endforeach
+                    @endforeach
+                </nav>
             </div>
 
             <div class="member-settings-main">
                 <header class="member-settings-head">
-                    <div>
-                        <p class="member-kicker">个人账户</p>
-                        <h1 class="member-settings-title">@yield('page-title', '设置')</h1>
-                    </div>
-                    <svg class="member-focus-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-                        <path d="M6 18V9a3 3 0 0 1 3-3h9M30 6h9a3 3 0 0 1 3 3v9M42 30v9a3 3 0 0 1-3 3h-9M18 42H9a3 3 0 0 1-3-3v-9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                        <circle cx="24" cy="24" r="7.5" stroke="currentColor" stroke-width="1.8"/>
-                        <path d="M24 16.5v4.2l3.3 2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
+                    <p class="member-kicker">账户与设置 / ACCOUNT</p>
+                    <h1 class="member-settings-title">@yield('page-title', '设置')</h1>
                 </header>
 
                 {{-- 字段错误由各字段就地显示，此处不输出全局错误栏，避免重复提示。 --}}

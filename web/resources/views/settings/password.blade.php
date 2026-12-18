@@ -5,20 +5,15 @@
 @section('page-title', '修改密码')
 
 @section('settings-content')
-<div class="member-password-grid">
+<div class="grid w-full items-start gap-6 lg:grid-cols-2">
     {{-- 修改密码表单 --}}
-    <section class="member-password-panel" aria-labelledby="password-form-title">
-        <div class="member-settings-section-head">
-            <div>
-                <h2 id="password-form-title" class="member-settings-section-title">修改密码</h2>
-                <p class="member-settings-section-copy">更新后请在下次登录时使用新密码。</p>
-            </div>
-        </div>
+    <div class="card p-6 sm:p-8">
+        <h2 class="h-card">修改密码</h2>
 
         <form
             method="POST"
             action="{{ route('settings.password.update') }}"
-            class="member-password-form"
+            class="mt-5 space-y-5"
         >
             @csrf
             @method('PUT')
@@ -47,53 +42,101 @@
                 autocomplete="new-password"
             />
 
-            <div class="member-form-actions member-form-actions--start">
-                <button type="submit" class="member-button member-button--primary">
+            <div class="pt-1">
+                <button type="submit" class="btn-primary text-sm">
                     更新密码
                 </button>
             </div>
         </form>
-    </section>
+    </div>
 
     {{-- 安全提示 --}}
-    <aside class="member-safety-panel" aria-labelledby="password-safety-title">
-        <div class="member-safety-head">
-            <span class="member-safety-mark" aria-hidden="true">
-                <svg viewBox="0 0 48 48" fill="none">
-                    <path d="M24 6 39 12v11c0 9.2-6.1 15.8-15 19-8.9-3.2-15-9.8-15-19V12L24 6Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
-                    <path d="m17.5 24.5 4.5 4.5 8.5-10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <aside class="card p-6 sm:p-8">
+        <h2 class="h-card">安全提示</h2>
+
+        <ul class="mt-5 space-y-4 text-sm leading-relaxed text-ink-600">
+            <li class="flex gap-3">
+                <svg
+                    class="mt-0.5 h-4 w-4 shrink-0 text-brand-500"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    aria-hidden="true"
+                >
+                    <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="m4.5 12.75 6 6 9-13.5"
+                    />
                 </svg>
-            </span>
-            <h2 id="password-safety-title">安全提示</h2>
-        </div>
 
-        <ul class="member-safety-list">
-            <li>
-                <span class="member-safety-check" aria-hidden="true">
-                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 8.5 3 3 6-7"/></svg>
+                <span>
+                    使用至少 8 位字符，混合大小写字母、数字和符号
                 </span>
-                <span>使用至少 8 位字符，混合大小写字母、数字和符号</span>
             </li>
 
-            <li>
-                <span class="member-safety-check" aria-hidden="true">
-                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 8.5 3 3 6-7"/></svg>
+            <li class="flex gap-3">
+                <svg
+                    class="mt-0.5 h-4 w-4 shrink-0 text-brand-500"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    aria-hidden="true"
+                >
+                    <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="m4.5 12.75 6 6 9-13.5"
+                    />
+                </svg>
+
+                <span>
+                    避免使用与个人信息相关的密码（生日、姓名拼音等）
                 </span>
-                <span>避免使用与个人信息相关的密码（生日、姓名拼音等）</span>
             </li>
 
-            <li>
-                <span class="member-safety-check" aria-hidden="true">
-                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 8.5 3 3 6-7"/></svg>
+            <li class="flex gap-3">
+                <svg
+                    class="mt-0.5 h-4 w-4 shrink-0 text-brand-500"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    aria-hidden="true"
+                >
+                    <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="m4.5 12.75 6 6 9-13.5"
+                    />
+                </svg>
+
+                <span>
+                    不要与其他网站共用同一密码
                 </span>
-                <span>不要与其他网站共用同一密码</span>
             </li>
 
-            <li>
-                <span class="member-safety-check" aria-hidden="true">
-                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 8.5 3 3 6-7"/></svg>
+            <li class="flex gap-3">
+                <svg
+                    class="mt-0.5 h-4 w-4 shrink-0 text-brand-500"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    aria-hidden="true"
+                >
+                    <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="m4.5 12.75 6 6 9-13.5"
+                    />
+                </svg>
+
+                <span>
+                    定期更换密码有助于保护账户安全
                 </span>
-                <span>定期更换密码有助于保护账户安全</span>
             </li>
         </ul>
     </aside>

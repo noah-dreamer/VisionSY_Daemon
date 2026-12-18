@@ -26,30 +26,24 @@
     <div class="member-page member-edit">
         <div class="member-shell">
 
-            <header class="member-page-head">
-                <div class="member-page-head-top">
-                    <a href="{{ $detailUrl }}" class="member-back">
-                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12l7.5-7.5M3 12h18"/></svg>
-                        返回素材详情
-                    </a>
-
-                    <a href="#edit-form-actions" class="member-button member-button--quiet member-head-submit">
-                        前往保存区
-                    </a>
-                </div>
+            <div class="member-page-head">
+                <a href="{{ $detailUrl }}" class="member-back">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12l7.5-7.5M3 12h18"/></svg>
+                    返回素材详情
+                </a>
 
                 <div class="member-page-head-row">
-                    <div class="member-page-head-title">
-                        <p class="member-kicker"><span class="member-dot" aria-hidden="true"></span>素材维护</p>
+                    <div>
+                        <p class="member-kicker">编辑 / EDIT METADATA</p>
                         <h1 class="member-title">编辑素材信息</h1>
                     </div>
                     <p class="member-lede">
                         仅修改标题、署名、地点、日期、描述与标签。文件本体不可替换；如需替换，请删除后重新上传。
                     </p>
                 </div>
-            </header>
+            </div>
 
-            <form id="edit-form" method="POST" action="{{ route('media.update', $resource) }}" class="member-form member-edit-form">
+            <form method="POST" action="{{ route('media.update', $resource) }}" class="member-form member-edit-form">
                 @csrf
                 @method('PUT')
 
@@ -61,6 +55,7 @@
 
                     <section class="member-form-section member-section--file" aria-labelledby="edit-file-title">
                         <div class="member-form-section-head">
+                            <span class="member-section-index">01</span>
                             <div>
                                 <h2 id="edit-file-title">文件与归属</h2>
                                 <p>文件本体与水印在生成时会写入派生图；此页只维护检索信息。</p>
@@ -94,14 +89,14 @@
                             </div>
                         </dl>
 
-                        <p class="member-form-note member-file-locked">
-                            <svg class="member-form-note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" stroke-linecap="round"/></svg>
+                        <p class="member-form-note">
                             文件本体不可替换。如需更换文件，请返回媒体库删除该素材后重新上传；删除前请确认不会丢失必要记录。
                         </p>
                     </section>
 
                     <section class="member-form-section member-section--info" aria-labelledby="edit-info-title">
                         <div class="member-form-section-head">
+                            <span class="member-section-index">02</span>
                             <div>
                                 <h2 id="edit-info-title">标题与公开信息</h2>
                                 <p>这些字段会出现在素材详情、检索结果与署名信息中。</p>
@@ -109,9 +104,7 @@
                         </div>
 
                         <div class="member-field-stack">
-                            <div class="member-field-primary">
-                                <x-field name="title" label="标题" :value="old('title', $resource->title)" required :maxlength="120" />
-                            </div>
+                            <x-field name="title" label="标题" :value="old('title', $resource->title)" required :maxlength="120" />
 
                             <div class="member-public-fields">
                                 @include('media._public-metadata-fields', ['resource' => $resource])
@@ -121,6 +114,7 @@
 
                     <section class="member-form-section member-section--description" aria-labelledby="edit-description-title">
                         <div class="member-form-section-head">
+                            <span class="member-section-index">03</span>
                             <div>
                                 <h2 id="edit-description-title">描述与标签</h2>
                                 <p>补充拍摄背景，并用标签把素材接入检索与相关推荐。</p>
@@ -144,7 +138,7 @@
                     <div class="member-aside-card">
                         <div class="member-aside-head">
                             <div>
-                                <p class="member-kicker">现有文件</p>
+                                <p class="member-kicker">EXISTING / 现有文件</p>
                                 <h2 id="edit-preview-title">现有水印预览</h2>
                             </div>
                             <span class="member-tag">{{ $positionLabels[$currentPosition] }}</span>
@@ -157,11 +151,7 @@
                                      class="member-aside-image">
                             @else
                                 <div class="member-preview-empty">
-                                    <svg class="member-preview-aperture" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-                                        <circle cx="24" cy="24" r="16" stroke="currentColor" stroke-width="1.6"/>
-                                        <path d="M24 8v8M39 28l-8-4M15 39l4-7M9 20l8 4M33 9l-4 7M15 9l9 15M39 20l-9 15M9 28l9-15" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".45"/>
-                                        <circle cx="24" cy="24" r="5" stroke="currentColor" stroke-width="1.6"/>
-                                    </svg>
+                                    <svg class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909M3.75 21h16.5A1.5 1.5 0 0 0 21.75 19.5V4.5A1.5 1.5 0 0 0 20.25 3H3.75A1.5 1.5 0 0 0 2.25 4.5v15A1.5 1.5 0 0 0 3.75 21Z"/></svg>
                                     <span>暂无可用缩略图</span>
                                 </div>
                             @endif
@@ -199,7 +189,7 @@
                     </div>
                 </aside>
 
-                <div id="edit-form-actions" class="member-form-actions">
+                <div class="member-form-actions">
                     <button type="submit" class="member-button member-button--primary">
                         保存修改
                     </button>

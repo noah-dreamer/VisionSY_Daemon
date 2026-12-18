@@ -53,7 +53,7 @@
     $hasFilters = count($filters) > 0;
 @endphp
 
-<div {{ $attributes->merge(['class' => 'library-results']) }}>
+<div class="library-results">
     <p class="library-results__count" aria-live="polite">
         <span class="library-results__count-label">共</span>
         <span class="library-results__total">{{ number_format((int) $total) }}</span>
