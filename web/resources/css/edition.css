@@ -1,0 +1,905 @@
+/* ==========================================================================
+   Edition —— 校园摄影年鉴视觉层
+   纸白、墨蓝、深青蓝与极小面积朱红；细线、编号与真实摄影素材构成版面。
+   本文件在 app.css 顶部导入，只承担门户、悬浮导航、认证页与页脚的专属样式；
+   液态玻璃本体仍由 app.css 中的原实现负责，此处只做色调与可读性衔接。
+   ========================================================================== */
+
+:root {
+    --edition-paper: #f7f6f2;
+    --edition-paper-raised: #fffefa;
+    --edition-ink: #172638;
+    --edition-ink-soft: #3f4b4f;
+    --edition-muted: #6b6d65;
+    --edition-brand: #155665;
+    --edition-brand-deep: #0e4551;
+    --edition-vermilion: #bc432e;
+    --edition-line: #dfdbd1;
+    --edition-line-strong: #c8c3b7;
+}
+
+#browse,
+#guide {
+    scroll-margin-top: 6.25rem;
+}
+
+@layer components {
+    /* ---------- 编辑式标题与标签 ---------- */
+    .edition-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.625rem;
+        font-family: ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, Consolas, monospace;
+        font-size: 0.6875rem;
+        font-weight: 500;
+        line-height: 1.4;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--edition-muted);
+    }
+
+    .edition-kicker::before {
+        content: "";
+        flex: none;
+        width: 0.3125rem;
+        height: 0.3125rem;
+        border-radius: 9999px;
+        background: var(--edition-vermilion);
+    }
+
+    .edition-kicker--light {
+        color: rgba(255, 255, 255, 0.74);
+    }
+
+    .edition-section-title {
+        margin-top: 1rem;
+        font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif;
+        font-size: clamp(2.1rem, 4.2vw, 3.75rem);
+        font-weight: 600;
+        line-height: 1.16;
+        letter-spacing: -0.03em;
+        color: var(--edition-ink);
+        text-wrap: balance;
+    }
+
+    .edition-copy {
+        max-width: 35rem;
+        margin-top: 1rem;
+        font-size: 0.9375rem;
+        line-height: 1.85;
+        color: var(--edition-muted);
+    }
+
+    .edition-rule {
+        height: 1px;
+        background: var(--edition-line-strong);
+    }
+
+    .edition-text-link {
+        display: inline-flex;
+        min-height: 2.75rem;
+        width: fit-content;
+        align-items: center;
+        gap: 0.5rem;
+        border-bottom: 1px solid currentColor;
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--edition-brand);
+        transition: color 180ms ease, gap 180ms ease;
+    }
+
+    .edition-text-link:hover {
+        color: var(--edition-brand-deep);
+        gap: 0.75rem;
+    }
+
+    .edition-text-link:focus-visible {
+        outline: 2px solid var(--edition-brand);
+        outline-offset: 4px;
+    }
+
+    /* ---------- 全出血摄影封面 ---------- */
+    .edition-hero {
+        position: relative;
+        isolation: isolate;
+        min-height: 100vh;
+        min-height: 100svh;
+        overflow: hidden;
+        background: #0d1a24;
+        color: #fff;
+    }
+
+    .edition-hero-photo {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center 46%;
+        filter: url(#campus-print) brightness(1.06) saturate(0.94) contrast(1.03);
+        transform: scale(1.012);
+    }
+
+    /* 只压住标题与导航所需的两条边，保留摄影画面本来的明暗层次。 */
+    .edition-hero-scrim {
+        position: absolute;
+        inset: 0;
+        background:
+            linear-gradient(
+                to bottom,
+                rgba(13, 26, 36, 0.38) 0%,
+                rgba(13, 26, 36, 0.09) 28%,
+                rgba(13, 26, 36, 0.14) 54%,
+                rgba(13, 26, 36, 0.84) 100%
+            ),
+            linear-gradient(
+                to right,
+                rgba(13, 26, 36, 0.58) 0%,
+                rgba(13, 26, 36, 0.18) 52%,
+                rgba(13, 26, 36, 0) 82%
+            );
+    }
+
+    .edition-hero-inner {
+        position: relative;
+        z-index: 10;
+        display: flex;
+        min-height: 100vh;
+        min-height: 100svh;
+        width: 100%;
+        max-width: 80rem;
+        margin: 0 auto;
+        flex-direction: column;
+        padding: 8.5rem 1.25rem 1.75rem;
+    }
+
+    .edition-hero-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding-bottom: 0.875rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.24);
+    }
+
+    .edition-folio {
+        flex: none;
+        font-family: ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, Consolas, monospace;
+        font-size: 0.625rem;
+        line-height: 1.5;
+        letter-spacing: 0.14em;
+        color: rgba(255, 255, 255, 0.66);
+    }
+
+    .edition-hero-main {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        align-items: end;
+        gap: 2.25rem;
+        margin-top: auto;
+        padding-top: 4rem;
+    }
+
+    .edition-hero-title {
+        max-width: 10ch;
+        font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif;
+        font-size: clamp(2.5rem, 8.1vw, 7.75rem);
+        font-weight: 600;
+        line-height: 0.96;
+        letter-spacing: -0.035em;
+        color: #fff;
+        text-shadow: 0 4px 38px rgba(5, 15, 22, 0.32);
+        text-wrap: balance;
+        white-space: nowrap;
+    }
+
+    .edition-hero-sub {
+        max-width: 33rem;
+        margin-top: 1.25rem;
+        font-size: 0.9375rem;
+        line-height: 1.85;
+        color: rgba(255, 255, 255, 0.8);
+    }
+
+    .edition-search {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        width: 100%;
+        max-width: 38rem;
+        margin-top: 1.75rem;
+        overflow: hidden;
+        border-radius: 2px;
+        background: #fff;
+        box-shadow:
+            0 1px 0 rgba(255, 255, 255, 0.3),
+            0 22px 54px -24px rgba(0, 0, 0, 0.64);
+    }
+
+    .edition-search:focus-within {
+        outline: 2px solid rgba(255, 255, 255, 0.92);
+        outline-offset: 3px;
+    }
+
+    .edition-search-field {
+        position: relative;
+        min-width: 0;
+    }
+
+    .edition-search-field > svg {
+        position: absolute;
+        top: 50%;
+        left: 1rem;
+        width: 1.125rem;
+        height: 1.125rem;
+        transform: translateY(-50%);
+        color: #6b6d65;
+        pointer-events: none;
+    }
+
+    .edition-search-input {
+        display: block;
+        width: 100%;
+        min-width: 0;
+        height: 3.5rem;
+        border: 0;
+        background: transparent;
+        padding: 0 0.875rem 0 2.75rem;
+        color: var(--edition-ink);
+        font-size: 1rem;
+        line-height: 1.4;
+        appearance: none;
+    }
+
+    .edition-search-input::placeholder {
+        color: #6b6d65;
+        opacity: 1;
+    }
+
+    .edition-search-input:focus {
+        outline: none;
+    }
+
+    .edition-search-button {
+        display: inline-flex;
+        min-height: 3.5rem;
+        align-items: center;
+        justify-content: center;
+        gap: 0.4rem;
+        border-left: 1px solid rgba(23, 38, 56, 0.12);
+        background: var(--edition-brand);
+        padding: 0 1.25rem;
+        color: #fff;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        transition: background-color 180ms ease;
+    }
+
+    .edition-search-button:hover {
+        background: var(--edition-brand-deep);
+    }
+
+    .edition-search-button:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: -5px;
+    }
+
+    .edition-search-hint {
+        display: block;
+        margin-top: 0.75rem;
+        font-size: 0.6875rem;
+        line-height: 1.6;
+        letter-spacing: 0.04em;
+        color: rgba(255, 255, 255, 0.67);
+    }
+
+    .edition-hero-caption {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+        padding-bottom: 0.25rem;
+    }
+
+    .edition-hero-caption img {
+        height: 1.75rem;
+        width: auto;
+        opacity: 0.94;
+    }
+
+    .edition-hero-caption p {
+        font-family: ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, Consolas, monospace;
+        font-size: 0.625rem;
+        line-height: 1.9;
+        letter-spacing: 0.08em;
+        color: rgba(255, 255, 255, 0.7);
+        text-shadow: 0 1px 14px rgba(5, 15, 22, 0.6);
+    }
+
+    /* ---------- 馆藏入口：编号、线形图标与细线索引 ---------- */
+    .edition-index-list {
+        border-top: 1px solid var(--edition-line-strong);
+    }
+
+    .edition-index-link {
+        display: grid;
+        min-height: 6.25rem;
+        grid-template-columns: 2rem 2.5rem minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 1.125rem;
+        border-bottom: 1px solid var(--edition-line);
+        color: inherit;
+        text-decoration: none;
+        transition: color 180ms ease;
+    }
+
+    .edition-index-link:focus-visible {
+        outline: 2px solid var(--edition-brand);
+        outline-offset: 4px;
+    }
+
+    .edition-index-no {
+        align-self: start;
+        padding-top: 1.5rem;
+        font-family: ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, Consolas, monospace;
+        font-size: 0.6875rem;
+        line-height: 1.5;
+        letter-spacing: 0.08em;
+        color: var(--edition-muted);
+    }
+
+    .edition-index-icon {
+        display: inline-flex;
+        width: 2.5rem;
+        height: 2.5rem;
+        align-items: center;
+        justify-content: center;
+        color: var(--edition-brand);
+    }
+
+    .edition-index-icon svg {
+        width: 1.75rem;
+        height: 1.75rem;
+    }
+
+    .edition-index-title {
+        font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif;
+        font-size: 1.5rem;
+        font-weight: 600;
+        line-height: 1.25;
+        letter-spacing: -0.02em;
+        color: var(--edition-ink);
+        transition: color 180ms ease;
+    }
+
+    .edition-index-note {
+        margin-top: 0.3rem;
+        font-size: 0.8125rem;
+        line-height: 1.65;
+        color: var(--edition-muted);
+    }
+
+    .edition-index-arrow {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--edition-muted);
+        transition: color 180ms ease, transform 180ms ease;
+    }
+
+    .edition-index-link:hover .edition-index-title {
+        color: var(--edition-brand-deep);
+    }
+
+    .edition-index-link:hover .edition-index-arrow {
+        color: var(--edition-vermilion);
+        transform: translate(3px, -3px);
+    }
+
+    /* ---------- 使用指南 ---------- */
+    .edition-guide-list {
+        border-top: 1px solid var(--edition-line-strong);
+    }
+
+    .edition-guide-step {
+        display: grid;
+        grid-template-columns: 2.25rem minmax(0, 1fr);
+        gap: 1rem;
+        padding: 1.35rem 0;
+        border-bottom: 1px solid var(--edition-line);
+    }
+
+    .edition-guide-no {
+        padding-top: 0.1rem;
+        font-family: ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, Consolas, monospace;
+        font-size: 0.6875rem;
+        line-height: 1.5;
+        letter-spacing: 0.08em;
+        color: var(--edition-brand);
+    }
+
+    .edition-guide-title {
+        font-size: 0.9375rem;
+        font-weight: 600;
+        line-height: 1.6;
+        color: var(--edition-ink);
+    }
+
+    .edition-guide-copy {
+        margin-top: 0.2rem;
+        font-size: 0.8125rem;
+        line-height: 1.75;
+        color: var(--edition-muted);
+    }
+
+    /* ---------- 悬浮导航的附加语汇 ---------- */
+    .nav-top-link {
+        display: inline-flex;
+        min-height: 2.75rem;
+        align-items: center;
+        padding: 0 0.625rem;
+        border-radius: 9999px;
+        font-size: 0.8125rem;
+        font-weight: 500;
+        color: var(--nav-fg, rgba(255, 255, 255, 0.92));
+        transition: background-color 180ms ease, color 180ms ease;
+    }
+
+    .nav-top-link:hover {
+        background: rgba(255, 255, 255, 0.12);
+    }
+
+    .nav-top-link[aria-current="page"] {
+        font-weight: 600;
+    }
+
+    .nav-tone-light .nav-top-link:hover {
+        background: rgba(23, 38, 56, 0.07);
+    }
+
+    .nav-top-link:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
+    }
+
+    .nav-menu-btn:hover {
+        background: rgba(255, 255, 255, 0.12);
+    }
+
+    .nav-tone-light .nav-menu-btn:hover {
+        background: rgba(23, 38, 56, 0.07);
+    }
+
+    .nav-menu-btn:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
+    }
+
+    /* 透明黑白标识在深色影像与深色玻璃上容易失去轮廓，给一层薄纸白底衬，不改变宽高比例。 */
+    .nav-logo-paper {
+        background: var(--edition-paper);
+        border-radius: 0.375rem;
+        padding: 0.125rem;
+        box-shadow: 0 0 0 1px rgba(23, 38, 56, 0.1);
+    }
+
+    .nav-school-mark {
+        display: flex;
+        height: 2.25rem;
+        margin-left: 0.25rem;
+        align-items: center;
+        padding-left: 1rem;
+        border-left: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .nav-tone-light .nav-school-mark {
+        border-left-color: rgba(23, 38, 56, 0.16);
+    }
+
+    .nav-school-mark img {
+        display: block;
+        height: 1.375rem;
+        width: auto;
+        opacity: 0.92;
+    }
+
+    .nav-school-mark img.nav-mark-ink,
+    .nav-drawer-mark img.nav-mark-ink {
+        display: none;
+    }
+
+    .nav-tone-light .nav-school-mark img.nav-mark-white,
+    .nav-tone-light .nav-drawer-mark img.nav-mark-white {
+        display: none;
+    }
+
+    .nav-tone-light .nav-school-mark img.nav-mark-ink,
+    .nav-tone-light .nav-drawer-mark img.nav-mark-ink {
+        display: block;
+    }
+
+    .nav-drawer {
+        --drawer-fg: rgba(255, 255, 255, 0.94);
+        --drawer-muted: rgba(255, 255, 255, 0.6);
+        --drawer-hover: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .nav-tone-light .nav-drawer.liquid-glass-dark {
+        --drawer-fg: #172638;
+        --drawer-muted: #6b6d65;
+        --drawer-hover: rgba(23, 38, 56, 0.06);
+        border-color: rgba(23, 38, 56, 0.1);
+        background-color: rgba(247, 246, 242, 0.94);
+        background-image: none;
+        box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.9),
+            0 18px 44px -18px rgba(23, 38, 56, 0.3);
+    }
+
+    .nav-drawer-link {
+        display: flex;
+        min-height: 2.75rem;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.875rem;
+        border-radius: 0.5rem;
+        padding: 0.625rem 0.875rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: var(--drawer-fg);
+        transition: background-color 160ms ease, color 160ms ease;
+    }
+
+    .nav-drawer-link:hover {
+        background: var(--drawer-hover);
+    }
+
+    .nav-drawer-link:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
+    }
+
+    .nav-drawer-link small {
+        display: block;
+        margin-top: 0.1rem;
+        font-size: 0.6875rem;
+        font-weight: 400;
+        line-height: 1.5;
+        color: var(--drawer-muted);
+    }
+
+    .nav-drawer-cta {
+        display: flex;
+        min-height: 2.75rem;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        border-radius: 0.5rem;
+        background: var(--edition-brand);
+        padding: 0.625rem 0.875rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: #fff;
+        transition: background-color 160ms ease;
+    }
+
+    .nav-drawer-cta:hover {
+        background: var(--edition-brand-deep);
+    }
+
+    .nav-drawer-cta:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
+    }
+
+    .nav-drawer-rule {
+        height: 1px;
+        margin: 0.5rem 0.875rem;
+        background: rgba(255, 255, 255, 0.16);
+    }
+
+    .nav-tone-light .nav-drawer-rule {
+        background: rgba(23, 38, 56, 0.12);
+    }
+
+    .nav-drawer-mark {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        margin: 0.5rem 0.875rem 0.25rem;
+        padding-top: 0.875rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .nav-tone-light .nav-drawer-mark {
+        border-top-color: rgba(23, 38, 56, 0.12);
+    }
+
+    .nav-drawer-mark img {
+        display: block;
+        height: 1.5rem;
+        width: auto;
+        opacity: 0.9;
+    }
+
+    /* ---------- 认证页的校园实景面板 ---------- */
+    .auth-visual {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        background: #0d1a24;
+        color: #fff;
+    }
+
+    .auth-photo {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center 45%;
+        filter: url(#campus-print) brightness(1.05) saturate(0.94) contrast(1.03);
+    }
+
+    .auth-scrim {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+            to bottom,
+            rgba(13, 26, 36, 0.52) 0%,
+            rgba(13, 26, 36, 0.38) 38%,
+            rgba(13, 26, 36, 0.84) 78%,
+            rgba(13, 26, 36, 0.94) 100%
+        );
+    }
+
+    .auth-aside-inner {
+        position: relative;
+        z-index: 10;
+        display: flex;
+        min-height: 100vh;
+        min-height: 100svh;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 2.75rem;
+    }
+
+    .auth-title {
+        margin-top: 1.25rem;
+        font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif;
+        font-size: clamp(2.75rem, 4.4vw, 4.5rem);
+        font-weight: 600;
+        line-height: 1.04;
+        letter-spacing: -0.035em;
+        color: #fff;
+        text-shadow: 0 4px 38px rgba(5, 15, 22, 0.28);
+    }
+
+    .auth-school-mark {
+        display: block;
+        height: 2rem;
+        width: auto;
+        margin-top: 2rem;
+        opacity: 0.94;
+    }
+
+    .auth-aside-rule {
+        height: 1px;
+        margin: 1.5rem 0;
+        background: rgba(255, 255, 255, 0.22);
+    }
+
+    .auth-mobile-mark {
+        display: block;
+        height: 1.25rem;
+        width: auto;
+        opacity: 0.9;
+    }
+
+    /* ---------- 页脚 ---------- */
+    .edition-footer-link {
+        display: inline-flex;
+        min-height: 2.75rem;
+        align-items: center;
+        font-size: 0.8125rem;
+        color: var(--edition-muted);
+        transition: color 160ms ease;
+    }
+
+    .edition-footer-link:hover {
+        color: var(--edition-ink);
+    }
+
+    .edition-footer-link:focus-visible {
+        outline: 2px solid var(--edition-brand);
+        outline-offset: 3px;
+    }
+
+    @media (min-width: 640px) {
+        .edition-hero-inner {
+            padding-right: 2rem;
+            padding-left: 2rem;
+            padding-bottom: 2.5rem;
+        }
+
+        .edition-hero-caption img {
+            height: 1.9rem;
+        }
+    }
+
+    @media (min-width: 900px) {
+        .edition-hero-main {
+            grid-template-columns: minmax(0, 1fr) 15rem;
+            gap: 3.5rem;
+        }
+
+        .edition-hero-caption {
+            align-items: flex-end;
+            text-align: right;
+        }
+    }
+
+    @media (min-width: 1024px) {
+        .edition-hero-inner {
+            padding-top: 9.5rem;
+        }
+
+        .auth-aside-inner {
+            padding: 3.5rem 3.75rem;
+        }
+    }
+
+    @media (max-width: 639px) {
+        .edition-hero-top {
+            align-items: flex-start;
+        }
+
+        .edition-folio {
+            display: none;
+        }
+
+        .edition-hero-main {
+            gap: 1.75rem;
+            padding-top: 2.5rem;
+        }
+
+        .edition-hero-caption {
+            flex-direction: row;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.22);
+        }
+
+        .edition-hero-caption img {
+            flex: none;
+            height: 1.5rem;
+        }
+
+        .edition-hero-caption p {
+            text-align: right;
+        }
+
+        .edition-index-link {
+            min-height: 5.75rem;
+            grid-template-columns: 1.5rem 2rem minmax(0, 1fr) auto;
+            gap: 0.75rem;
+        }
+
+        .edition-index-no,
+        .edition-index-icon {
+            align-self: center;
+            padding-top: 0;
+        }
+
+        .edition-index-icon {
+            width: 2rem;
+            height: 2rem;
+        }
+
+        .edition-index-icon svg {
+            width: 1.5rem;
+            height: 1.5rem;
+        }
+
+        .edition-index-title {
+            font-size: 1.3rem;
+        }
+
+        .edition-search-button {
+            padding: 0 1rem;
+        }
+    }
+
+    @media (max-width: 380px) {
+        .edition-search-button {
+            padding-right: 0.75rem;
+            padding-left: 0.75rem;
+        }
+
+        .edition-search-button svg {
+            display: none;
+        }
+
+        .edition-search-input {
+            padding-right: 0.5rem;
+            padding-left: 2.6rem;
+            font-size: 0.9375rem;
+        }
+    }
+
+    /* 横屏与低高度视口：优先保证搜索框出现在首屏。 */
+    @media (orientation: landscape) and (max-height: 560px) {
+        .edition-hero-inner {
+            min-height: 100vh;
+            min-height: 100svh;
+            padding-top: 5.75rem;
+            padding-bottom: 1rem;
+        }
+
+        .edition-hero-top {
+            padding-bottom: 0.5rem;
+        }
+
+        .edition-hero-main {
+            gap: 1rem;
+            margin-top: auto;
+            padding-top: 1.5rem;
+        }
+
+        .edition-hero-title {
+            font-size: clamp(2.2rem, 6.8vw, 3.75rem);
+        }
+
+        .edition-hero-sub {
+            display: none;
+        }
+
+        .edition-search {
+            margin-top: 0.875rem;
+            max-width: 35rem;
+        }
+
+        .edition-search-hint {
+            display: none;
+        }
+
+        .edition-hero-caption {
+            display: none;
+        }
+
+        .auth-aside-inner {
+            padding-top: 2rem;
+            padding-bottom: 2rem;
+        }
+
+        .auth-title {
+            font-size: clamp(2rem, 5vw, 3rem);
+        }
+
+        .auth-school-mark {
+            margin-top: 1rem;
+            height: 1.5rem;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .edition-hero-photo,
+        .edition-index-link,
+        .edition-index-title,
+        .edition-index-arrow,
+        .edition-search-button,
+        .nav-top-link,
+        .nav-drawer,
+        .nav-drawer-link,
+        .nav-drawer-cta,
+        .edition-text-link,
+        .edition-footer-link {
+            transform: none !important;
+            transition: none !important;
+        }
+    }
+}

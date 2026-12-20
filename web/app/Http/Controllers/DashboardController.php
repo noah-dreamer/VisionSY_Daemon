@@ -30,7 +30,6 @@ class DashboardController extends Controller
             'intranetChallenge' => $user->status === UserStatus::PendingActivation
                 ? $intranetProof->challenge($request)
                 : '',
-            'mediaLibraryUrl' => route('media.index'),
             'downloadRemaining' => $downloadRemaining,
             'downloadLimit' => $downloadLimit,
             'downloadUnlimited' => $downloadUnlimited,

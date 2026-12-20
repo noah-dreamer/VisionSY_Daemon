@@ -1,0 +1,46 @@
+.vs-top,.vs-dock,.vs-glass{
+ color:white; text-shadow:0 1px 5px #0007; border:1px solid #ffffff30;
+ background:linear-gradient(125deg,#ffffff0c,transparent 48%),#0b162525;
+ box-shadow:inset 0 1px 1px #ffffff48,inset 0 -1px 1px #ffffff20,0 4px 16px #0001;
+ -webkit-backdrop-filter:blur(3px) saturate(140%);backdrop-filter:blur(3px) saturate(140%)
+}
+.vs-top{display:flex;align-items:center;justify-content:space-between;position:fixed;z-index:45;left:3.6%;width:92.8%;height:48px;top:18px;padding:0 8px 0 15px;border-radius:30px / 24px;
+ background:radial-gradient(180px 55px at var(--shine,26%) -12px,#ffffff24,transparent),#0e172519}
+.supports-refraction .vs-top{backdrop-filter:url(#top-lens) blur(1.25px) saturate(140%)}
+.vs-top a,.vs-dock a,.vs-account,.vs-tabs{display:flex;align-items:center;justify-content:center}
+.vs-top a,.vs-dock a{position:relative;min-height:44px;color:inherit;text-decoration:none;transition:opacity .2s}
+.vs-top a:hover{opacity:.85}
+.vs-top .vs-brand{font:bold 19px Arial,sans-serif;letter-spacing:-.7px;gap:8px}
+.vs-brand img:first-child{width:31px;height:31px;object-fit:contain}
+.vs-brand img:last-child{height:26px;margin-left:6px;padding-left:15px;border-left:1px solid #ffffff60}
+.vs-tabs{position:absolute;left:50%;transform:translateX(-50%);gap:8px}
+.vs-tabs a,.vs-account a{font-size:14px;padding:0 17px;font-weight:500}
+.vs-account a:last-child:before{content:'';position:absolute;inset:6px 0;background:#ffffff20;border-radius:18px;box-shadow:inset 0 1px 1px #fff5,inset 0 -1px 1px #fff2}
+.vs-drop{position:absolute;left:0;top:6px;width:80px;height:32px;pointer-events:none;border-radius:16px;transform-origin:left center;will-change:transform;
+ background:radial-gradient(ellipse at var(--glint,32%) 0%,#ffffff32,transparent 68%),linear-gradient(152deg,#def2ff1e,#ffffff14);
+ box-shadow:inset 0 0 0 1px #ffffff33,inset 1px 1px 1px #ffffff70,inset -1px -1px 1px #ffffff3d,0 2px 6px #0001;
+ -webkit-backdrop-filter:blur(1px) saturate(155%);backdrop-filter:blur(1px) saturate(155%)}
+.supports-refraction .vs-tabs .vs-drop{backdrop-filter:url(#tab-lens) brightness(1.1) saturate(165%)}
+.vs-dock,html:not(.js) .vs-drop{display:none}
+.vs-member .vs-top,.vs-member .vs-dock{color:#152b39;background-color:#eef6f9a6;border:1px solid #fff9;text-shadow:0 1px 4px #fff;box-shadow:inset 0 -1px 1px #677e9126,0 4px 18px #12293c0e,0 0 0 1px #1c425112}
+.vs-member .vs-brand img:last-child{filter:brightness(.2);border-color:#21394155}
+.vs-member .vs-drop,.vs-member .vs-account a:last-child:before{background-color:#b5d7dd66}
+@media(max-width:1000px) and (min-width:761px){
+ .vs-brand img:last-child{display:none}.vs-tabs a,.vs-account a{padding:0 11px}
+}
+@media(max-width:760px){
+ .vs-top{top:calc(12px + env(safe-area-inset-top));left:3%;width:94%;height:44px;padding:0 6px 0 11px;border-radius:27.5px / 22px}
+ .vs-top .vs-brand{font-size:16px;gap:6px}
+ .vs-brand img:first-child{width:28px;height:28px}
+ .vs-brand img:last-child{height:clamp(17px,5vw,23px);margin-left:2px;padding-left:7px}
+ .vs-tabs,.vs-account a:first-child:not(:only-child){display:none}
+ .vs-account a:last-child{padding:0 12px;font-size:13px}
+ .vs-dock{display:flex;position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));width:min(86%,380px);left:50%;transform:translateX(-50%);z-index:44;padding:5px;touch-action:pan-y;user-select:none;border-radius:34px;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;background:#0b15254d;border:none}
+ .supports-refraction .vs-dock{backdrop-filter:url(#dock-lens) blur(1px) saturate(145%)}
+ .vs-dock .vs-drop{top:5px;height:50px;border-radius:32px}
+ .supports-refraction .vs-dock .vs-drop{backdrop-filter:url(#drop-lens) saturate(168%) brightness(1.09)}
+ .vs-dock a{flex:1;flex-direction:column;height:50px;gap:1px;font-size:12px;text-shadow:0 1px 4px #000a;touch-action:pan-y;-webkit-user-drag:none}
+ .vs-dock svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 1px 2px #0006);transition:transform .24s}
+ .vs-dock [aria-current] svg{transform:scale(1.1);stroke-width:2.1}
+ body:has(.vs-dock){padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+}

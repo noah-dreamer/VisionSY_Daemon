@@ -1,3 +1,10 @@
+@import './edition.css';
+@import './library.css';
+@import './member.css';
+@import './navigation.css';
+@import './cinema.css';
+@import './workspace.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -11,22 +18,22 @@
 @layer base {
     :root {
         /* 表面 */
-        --surface-page: 248 249 251;   /* 暖白纸面（亮色） */
+        --surface-page: 247 246 242;   /* 温暖纸白 */
         --surface-card: 255 255 255;
-        --surface-ink: 12 15 26;       /* 深色面 */
+        --surface-ink: 23 38 56;       /* 深墨蓝面 */
 
         /* 文本 */
-        --text-strong: 26 30 43;
-        --text-body: 61 67 86;
-        --text-muted: 100 110 133;
+        --text-strong: 23 38 56;
+        --text-body: 84 92 92;
+        --text-muted: 107 109 101;
 
         /* 线条 */
-        --line: 220 224 232;
-        --line-strong: 185 192 207;
+        --line: 226 222 212;
+        --line-strong: 184 178 165;
 
         /* 品牌 */
-        --brand: 31 89 230;
-        --accent: 124 92 255;
+        --brand: 21 86 101;
+        --accent: 188 67 46;
 
         /* 布局 —— 悬浮导航栏底部偏移（pt-4 + h-12 = 64px，对应 app.blade.php 里
            <main> 的 pt-16）。供 .sticky-below-nav 统一引用，避免 sticky 元素再出现
@@ -38,22 +45,24 @@
         @apply antialiased scroll-smooth;
         -webkit-font-smoothing: antialiased;
         text-rendering: optimizeLegibility;
+        background-color: #f7f6f2;
     }
 
     body {
         @apply bg-ink-50 font-sans text-ink-900;
-        font-feature-settings: 'cv11', 'ss01';
+        font-feature-settings: 'kern', 'liga';
+        letter-spacing: 0.005em;
     }
 
     ::selection {
-        @apply bg-brand-500/20 text-brand-900;
+        @apply bg-brand-600/15 text-ink-950;
     }
 
     [x-cloak] { display: none !important; }
 
-    /* 统一焦点态：清晰但不刺眼 */
+    /* 统一焦点态：清晰、可被键盘发现，不改变布局 */
     :focus-visible {
-        @apply outline-none ring-2 ring-brand-500/60 ring-offset-2 ring-offset-white;
+        @apply outline-none ring-2 ring-brand-600/70 ring-offset-2 ring-offset-ink-50;
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -75,58 +84,58 @@
 
     /* ---------- 排版层级 ---------- */
     .eyebrow {
-        @apply inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-brand-600;
+        @apply inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-700;
     }
     .eyebrow-light {
-        @apply inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-brand-300;
+        @apply inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-200;
     }
     .h-hero {
-        @apply font-display text-4xl font-semibold leading-[1.12] tracking-tight sm:text-5xl lg:text-6xl;
+        @apply font-display text-4xl font-semibold leading-[1.08] tracking-[-0.03em] sm:text-5xl lg:text-[4rem];
         text-wrap: balance;
     }
     .h-page {
-        @apply font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl;
+        @apply font-display text-[2rem] font-semibold leading-[1.16] tracking-[-0.025em] sm:text-[2.75rem];
         text-wrap: balance;
     }
     .h-section {
-        @apply font-display text-2xl font-semibold leading-snug tracking-tight sm:text-[2rem];
+        @apply font-display text-2xl font-semibold leading-tight tracking-[-0.02em] sm:text-[2.15rem];
         text-wrap: balance;
     }
     .h-card {
         @apply text-base font-semibold tracking-tight text-ink-900;
     }
     .lead {
-        @apply text-base leading-relaxed text-ink-600 sm:text-lg;
+        @apply text-[15px] leading-[1.85] text-ink-600 sm:text-base;
     }
     .prose-muted {
-        @apply text-sm leading-relaxed text-ink-600;
+        @apply text-sm leading-[1.8] text-ink-600;
     }
     .text-gradient {
-        @apply bg-gradient-to-r from-brand-600 via-brand-500 to-accent-500 bg-clip-text text-transparent;
+        @apply text-brand-700;
     }
 
 /* ---------- 按钮 ---------- */
 .btn {
-    @apply inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-2xl
-           px-5 py-2.5 text-sm font-medium transition duration-200 ease-out
-           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60
+    @apply inline-flex min-h-[2.75rem] select-none items-center justify-center gap-2 whitespace-nowrap rounded
+           px-5 py-2.5 text-sm font-semibold tracking-[0.01em] transition duration-200 ease-out
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/60
            focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
 }
-.btn-sm { @apply rounded-xl px-3.5 py-2 text-xs; }
+.btn-sm { @apply min-h-[2.25rem] rounded px-3.5 py-2 text-xs; }
 .btn-primary {
-    @apply btn bg-brand-600 text-white shadow-soft
-           hover:-translate-y-px hover:bg-brand-700 hover:shadow-lg active:translate-y-0 active:bg-brand-800;
+    @apply btn bg-brand-600 text-white shadow-none
+           hover:bg-brand-700 active:bg-brand-800;
 }
 .btn-secondary {
-    @apply btn border border-ink-200 bg-white text-ink-800 shadow-sm
-           hover:-translate-y-px hover:border-ink-300 hover:bg-ink-50 hover:shadow-soft active:translate-y-0;
+    @apply btn border border-ink-300 bg-transparent text-ink-900
+           hover:border-ink-500 hover:bg-white active:bg-ink-100;
 }
 .btn-ghost {
     @apply btn text-ink-600 hover:bg-ink-100 hover:text-ink-900;
 }
 .btn-danger {
-    @apply btn border border-red-200 bg-white text-red-600
-           hover:border-red-300 hover:bg-red-50 active:bg-red-100;
+    @apply btn border border-red-300 bg-transparent text-red-700
+           hover:border-red-400 hover:bg-red-50 active:bg-red-100;
 }
 /* ---------- 液态玻璃交互基线（任务5）----------
    统一液态玻璃系按钮的 hover/active 位移手感：hover 上浮 -1.5px（在原 -1px/-2px 之间取克制中间值），
@@ -167,13 +176,13 @@
 
 /* ---------- 卡片 ---------- */
 .card {
-    @apply rounded-3xl border border-ink-100 bg-white shadow-sm;
+    @apply rounded-xl border border-ink-200 bg-white shadow-none;
 }
 .card-hover {
-    @apply transition duration-300 ease-out hover:-translate-y-1 hover:border-ink-200 hover:shadow-soft;
+    @apply transition duration-300 ease-out hover:-translate-y-0.5 hover:border-ink-300 hover:shadow-soft;
 }
 .card-quiet {
-    @apply rounded-3xl border border-ink-100 bg-ink-50/60;
+    @apply rounded-xl border border-ink-200 bg-white/45;
 }
 
 /* 玻璃 / 深色面卡片 */
@@ -181,31 +190,30 @@
     @apply rounded-3xl border border-white/10 bg-white/[0.06] shadow-inner-line backdrop-blur-xl;
 }
 
-/* 设置页外壳卡片：承载侧边栏 + 内容区的整体圆角容器。
-   视觉上承接悬浮液态玻璃导航条，圆角量级与 .card（rounded-3xl）一致，用 shadow-card
-   轻阴影把卡片托起；overflow-clip（而非 overflow-hidden）裁掉内部子元素方角贴到圆角边的问题，
+/* 设置页外壳卡片：承载侧边栏 + 内容区的整体容器。
+   与 .card 使用同一细线、克制圆角与轻阴影语言；overflow-clip 裁掉内部子元素方角，
    同时不会创建滚动容器，保证内部 sticky 侧边栏仍相对视口正常吸顶。 */
 .settings-shell {
-    @apply flex flex-col overflow-clip rounded-3xl border border-ink-100 bg-white shadow-card lg:flex-row;
+    @apply flex flex-col overflow-clip rounded-xl border border-ink-200 bg-white shadow-card lg:flex-row;
 }
 
 /* ---------- 表单 ---------- */
 .form-label {
-    @apply mb-1.5 block text-sm font-medium text-ink-800;
+    @apply mb-1.5 block text-[13px] font-semibold tracking-[0.01em] text-ink-800;
 }
 .form-input {
-    @apply block w-full rounded-2xl border border-ink-200 bg-white px-4 py-3 text-sm text-ink-900
-           shadow-[inset_0_2px_4px_rgb(12_15_26/0.03)] transition duration-200
-           placeholder:text-ink-400 hover:border-ink-300
-           focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/25
-           disabled:cursor-not-allowed disabled:bg-ink-100;
+    @apply block min-h-[3rem] w-full rounded border border-ink-400 bg-white px-4 py-3 text-[15px] text-ink-900
+           shadow-none transition duration-200
+           placeholder:text-ink-500 hover:border-ink-600
+           focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20
+           disabled:cursor-not-allowed disabled:bg-ink-100 disabled:text-ink-500;
 }
 textarea.form-input { @apply leading-relaxed; }
-.form-hint { @apply mt-1.5 text-xs text-ink-400; }
-.form-error { @apply mt-1.5 text-sm text-red-600; }
+.form-hint { @apply mt-1.5 text-xs leading-relaxed text-ink-500; }
+.form-error { @apply mt-1.5 text-sm text-red-700; }
 .form-checkbox {
-    @apply h-5 w-5 rounded-xl border-ink-300 text-brand-600 transition
-           focus:ring-2 focus:ring-brand-500/30 focus:ring-offset-0;
+    @apply h-5 w-5 rounded-sm border-ink-400 text-brand-600 transition
+           focus:ring-2 focus:ring-brand-600/30 focus:ring-offset-0;
 }
 
 /* ---------- 增强下拉选择框 ---------- */
@@ -227,14 +235,14 @@ textarea.form-input { @apply leading-relaxed; }
 
 .enhanced-select-trigger {
     @apply flex min-h-[3rem] w-full items-center justify-between gap-3
-           rounded-2xl border border-ink-200 bg-white px-4 py-2.5
-           text-left text-sm text-ink-900
-           shadow-[inset_0_2px_4px_rgb(12_15_26/0.03)]
+           rounded border border-ink-400 bg-white px-4 py-2.5
+           text-left text-[15px] text-ink-900
+           shadow-none
            transition duration-200
-           hover:border-ink-300 hover:bg-ink-50/40
-           focus:outline-none focus:ring-2 focus:ring-brand-500/25
+           hover:border-ink-600 hover:bg-ink-50/40
+           focus:outline-none focus:ring-2 focus:ring-brand-600/20
            disabled:cursor-not-allowed disabled:bg-ink-100
-           disabled:text-ink-400;
+           disabled:text-ink-500;
 }
 
 .enhanced-select-trigger.is-placeholder {
@@ -362,8 +370,8 @@ textarea.form-input { @apply leading-relaxed; }
 
     /* ---------- 品牌标识 ---------- */
     .brand-mark {
-        @apply flex items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700
-               font-bold text-white shadow-glow;
+        @apply flex items-center justify-center rounded bg-brand-600
+               font-display font-semibold text-white;
     }
 }
 
@@ -459,7 +467,7 @@ textarea.form-input { @apply leading-relaxed; }
         pointer-events: none;
         background: radial-gradient(
             300px circle at var(--sx, 50%) var(--sy, 50%),
-            rgb(53 118 245 / 0.09),
+            rgb(21 86 101 / 0.08),
             transparent 65%
         );
     }
@@ -478,11 +486,8 @@ textarea.form-input { @apply leading-relaxed; }
                sm:grid-cols-[5rem_1fr] sm:items-baseline sm:gap-8;
     }
     .index-row:last-child { @apply border-b border-ink-200/80; }
-    /* 任务4：删除原 .index-row:hover { @apply bg-white; }（整行不透明刷白，遮住背景且与全站聚光语言不一致）。
-       现让模板已具备的 .card-spot 径向聚光（::before radial-gradient）自然生效，
-       仅保留轻量的 border-top 色彩强调呼应品牌蓝聚光，避免"生硬刷白"。 */
     .index-row { transition: border-color 0.3s ease; }
-    .index-row:hover { border-top-color: rgb(142 188 255 / 0.45); }
+    .index-row:hover { border-top-color: rgb(21 86 101 / 0.45); }
 }
 
 /* ---------- 滚动显现（reveal） ---------- */
@@ -700,16 +705,16 @@ html.js [data-reveal].is-revealed {
    边界与内容分隔不明显；上调为 rgba(28,32,44,0.10) + brightness(0.94)，
    让玻璃本体比白底暗约 6~7%，层次立得起来，rim 高光也才有东西可"提"。 */
 .nav-tone-light .nav-bar.liquid-glass-dark {
-    --nav-fg: rgb(26 30 43);           /* ink-900 */
-    --nav-fg-muted: rgb(100 110 133);  /* ink-500 */
-    background-color: rgba(28, 32, 44, 0.10);
+    --nav-fg: rgb(23 38 56);            /* 深墨蓝 */
+    --nav-fg-muted: rgb(107 109 101);   /* 次级说明 */
+    background-color: rgba(23, 38, 56, 0.08);
     background-image: none;
-    -webkit-backdrop-filter: blur(16px) saturate(170%) brightness(0.94);
-    backdrop-filter: blur(16px) saturate(170%) brightness(0.94);
+    -webkit-backdrop-filter: blur(16px) saturate(150%) brightness(0.96);
+    backdrop-filter: blur(16px) saturate(150%) brightness(0.96);
     box-shadow:
-        0 0 0 1px rgba(28, 32, 44, 0.08),
-        0 16px 40px rgba(18, 22, 35, 0.18),
-        0 2px 8px rgba(18, 22, 35, 0.10);
+        0 0 0 1px rgba(23, 38, 56, 0.08),
+        0 16px 40px rgba(23, 38, 56, 0.15),
+        0 2px 8px rgba(23, 38, 56, 0.08);
 }
 .supports-refraction .nav-tone-light .nav-bar.liquid-glass-dark {
     -webkit-backdrop-filter: url(#liquid-lens) blur(3px) saturate(175%) brightness(0.94) contrast(1.06);
@@ -719,8 +724,8 @@ html.js [data-reveal].is-revealed {
 
 /* 回退：不支持 backdrop-filter 时给足底色，保证可读 */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .liquid-glass-dark { background: rgba(12, 15, 26, 0.86); }
-    .nav-tone-light .nav-bar.liquid-glass-dark { background: rgba(244, 245, 248, 0.92); }
+    .liquid-glass-dark { background: rgba(13, 26, 36, 0.9); }
+    .nav-tone-light .nav-bar.liquid-glass-dark { background: rgba(247, 246, 242, 0.96); }
 }
 
 /* ---------- 导航栏玻璃胶囊按钮（Apple 风格） ----------
@@ -730,6 +735,10 @@ html.js [data-reveal].is-revealed {
    hover 仅提亮填充，按下轻微缩放，不做 translateY 上浮。
    文字颜色跟随 --nav-fg，天然接入 nav-tone 深浅自适应。 */
 .capsule-bar-btn-dark {
+    display: inline-flex;
+    min-height: 2.5rem;
+    align-items: center;
+    justify-content: center;
     padding: 6px 14px;
     border-radius: 9999px;
     font-size: 13px;
@@ -746,21 +755,25 @@ html.js [data-reveal].is-revealed {
 
 /* 浅色导航栏态：烟熏灰胶囊 + 深字（与外层烟熏玻璃同一材质语言） */
 .nav-tone-light .nav-bar .capsule-bar-btn-dark {
-    background: rgba(28, 32, 44, 0.06);
+    background: rgba(23, 38, 56, 0.06);
     box-shadow:
-        inset 0 0 0 1px rgba(28, 32, 44, 0.05),
+        inset 0 0 0 1px rgba(23, 38, 56, 0.05),
         inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
-.nav-tone-light .nav-bar .capsule-bar-btn-dark:hover { background: rgba(28, 32, 44, 0.10); }
+.nav-tone-light .nav-bar .capsule-bar-btn-dark:hover { background: rgba(23, 38, 56, 0.10); }
 
 /* ---------- 导航栏主操作胶囊（实心白 · Apple 选中态） ----------
    对照控制中心“选中/高亮”的纯白按钮：实心白 + 极浅贴地投影，无渐变无 rim。 */
 .capsule-bar-btn-dark-filled {
+    display: inline-flex;
+    min-height: 2.5rem;
+    align-items: center;
+    justify-content: center;
     padding: 6px 14px;
     border-radius: 9999px;
     font-size: 13px;
     font-weight: 600;
-    color: #0c0f1a;
+    color: #172638;
     background: rgba(255, 255, 255, 0.96);
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
     transition: background-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
@@ -1120,6 +1133,67 @@ html.js [data-reveal].is-revealed {
     outline: none;
     box-shadow: 0 0 0 3px rgb(48 86 211 / 0.3);
     border-radius: 0.75rem;
+}
+
+/* ---------- 手机端抓娃娃机适配 ----------
+   上游机台以 380px 坐标绘制玩具与落爪点，但 .clawcap-machine 自带
+   max-width:100%，会被窄容器压扁，导致玩具裁切、落点与爪子错位。
+   这里保持机台 380 CSS px 的几何尺寸不变，仅用 zoom 等比缩放整块机台；
+   缩放只作用于机台本身，弹窗标题、步骤条等文字不缩。
+   320/360/375/390/414/440 分档；>=540px 不进入，桌面样式保持原样。 */
+@media (max-width: 539.98px) {
+    #claw-captcha-modal.captcha-modal-overlay {
+        padding: 6px;
+    }
+
+    #claw-captcha-modal .captcha-modal-card {
+        padding: 12px 10px;
+        max-height: calc(100vh - 16px);
+        max-height: calc(100dvh - 16px);
+    }
+
+    #claw-captcha-modal .clawcap {
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    #claw-captcha-modal .clawcap-machine {
+        width: 380px;
+        min-width: 380px;
+        max-width: none;
+        flex: none;
+        zoom: 0.71;
+    }
+}
+
+@media (min-width: 360px) and (max-width: 539.98px) {
+    #claw-captcha-modal .clawcap-machine {
+        zoom: 0.82;
+    }
+}
+
+@media (min-width: 375px) and (max-width: 539.98px) {
+    #claw-captcha-modal .clawcap-machine {
+        zoom: 0.86;
+    }
+}
+
+@media (min-width: 390px) and (max-width: 539.98px) {
+    #claw-captcha-modal .clawcap-machine {
+        zoom: 0.9;
+    }
+}
+
+@media (min-width: 414px) and (max-width: 539.98px) {
+    #claw-captcha-modal .clawcap-machine {
+        zoom: 0.96;
+    }
+}
+
+@media (min-width: 440px) and (max-width: 539.98px) {
+    #claw-captcha-modal .clawcap-machine {
+        zoom: 1;
+    }
 }
 
 /* ==========================================================================

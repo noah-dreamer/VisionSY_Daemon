@@ -123,7 +123,7 @@ final class LibraryNavigation
                 return null;
             }
 
-            if (! in_array($key, ['q', 'tag', 'view', 'type', 'status', 'page'], true)) {
+            if (! in_array($key, ['q', 'tag', 'view', 'type', 'sort', 'status', 'page'], true)) {
                 continue;
             }
 
@@ -143,6 +143,7 @@ final class LibraryNavigation
             'q' => self::normalizeText($value, self::MAX_SEARCH_LENGTH),
             'tag' => self::normalizeText($value, self::MAX_TAG_LENGTH),
             'view' => in_array($value, ['photos', 'galleries'], true) ? $value : null,
+            'sort' => $value === 'shot' ? 'shot' : null,
             'type' => in_array($value, ['image', 'video', 'other'], true) ? $value : null,
             'status' => $value === 'archived' ? $value : null,
             'page' => preg_match('/^[1-9][0-9]*$/', $value) === 1 ? (string) (int) $value : null,

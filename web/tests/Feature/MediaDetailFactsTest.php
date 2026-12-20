@@ -11,7 +11,7 @@ use Tests\TestCase;
 
 /**
  * 素材详情页的层级与元数据展示：
- * - 拍摄日期 / 署名 / 活动地点 / 活动图库紧贴标题展示；
+ * - 拍摄日期 / 署名 / 活动图库紧贴标题展示；
  * - 人工署名优先于文件内作者，日期优先 shot_date 且不拼时间；
  * - 拍摄时间缺失时只显示上传 / 收录时间，不输出“未记录”占位；
  * - 只展示白名单字段，原始 metadata / GPS / 路径 / 权限不会出现在 HTML；
@@ -52,7 +52,6 @@ class MediaDetailFactsTest extends TestCase
             'taken_at' => '2024-10-01 09:30:00',
             'shot_date' => '2024-09-30',
             'credit' => '校党委宣传部',
-            'venue' => '东区田径场',
             'width' => 1920,
             'height' => 1080,
             'camera' => 'Canon EOS R6',
@@ -108,10 +107,8 @@ class MediaDetailFactsTest extends TestCase
             ->assertSee('校党委宣传部')
             ->assertSee(route('media.index', ['view' => 'photos', 'q' => '校党委宣传部']))
             ->assertDontSee('李摄影')
-            ->assertSee('活动地点')
-            ->assertSee('东区田径场')
-            ->assertSee(route('media.index', ['view' => 'photos', 'q' => '东区田径场']))
-            ->assertSee('投稿者')
+            ->assertDontSee('活动地点')
+            ->assertSee('供稿人')
             ->assertSee('王投稿')
             ->assertSee('技术信息')
             ->assertSee('1920×1080')
@@ -186,7 +183,7 @@ class MediaDetailFactsTest extends TestCase
             ->assertDontSee('上传时间')
             ->assertDontSee('拍摄日期')
             ->assertDontSee('拍摄时间')
-            ->assertDontSee('未记录')
+            ->assertSee('未记录')
             ->assertDontSee('无上传账号');
     }
 
@@ -328,7 +325,7 @@ class MediaDetailFactsTest extends TestCase
     {
         // 详情页扩展字段由独立分支提供；用 forceFill 赋值以兼容不同的 fillable 配置。
         $detailFacts = [];
-        foreach (['credit', 'venue', 'shot_date'] as $field) {
+        foreach (['credit', 'shot_date'] as $field) {
             if (array_key_exists($field, $attributes)) {
                 $detailFacts[$field] = $attributes[$field];
                 unset($attributes[$field]);

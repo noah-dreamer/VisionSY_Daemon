@@ -32,21 +32,38 @@
     $hasSelectedTag = $selectedTag !== '';
 @endphp
 
-<form method="GET" action="{{ $action }}" role="search" aria-label="{{ $formLabel }}" class="card p-3 sm:p-5">
+<form method="GET" action="{{ $action }}" role="search" aria-label="{{ $formLabel }}" class="library-search" data-library-search-form>
     @foreach ($hidden as $name => $value)
         @if ($value !== null && $value !== '')
             <input type="hidden" name="{{ $name }}" value="{{ $value }}">
         @endif
     @endforeach
 
-    @if ($formLabel !== '')
-        <p class="mb-2 text-xs font-medium text-ink-500">{{ $formLabel }}</p>
+    @if($showType && request('sort') === 'shot')
+        <input type="hidden" name="sort" value="shot">
     @endif
+    <div class="library-search__head">
+        @if ($formLabel !== '')
+            <p class="library-search__label">{{ $formLabel }}</p>
+        @endif
 
-    <div class="flex flex-wrap items-center gap-2">
-        <div class="relative order-1 min-w-0 flex-1">
+        <p class="library-search__shortcut" data-search-shortcut-hint hidden>
+            <span>按 <kbd class="library-kbd">/</kbd> 聚焦搜索</span>
+            <button type="button"
+                    class="library-search__shortcut-dismiss"
+                    data-search-shortcut-dismiss
+                    aria-label="隐藏快捷键提示">
+                <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </p>
+    </div>
+
+    <div class="library-search__row">
+        <div class="library-search__field">
             <label for="{{ $keywordId }}" class="sr-only">{{ $searchLabel }}</label>
-            <svg class="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <svg class="library-search__icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z"/>
             </svg>
             <input id="{{ $keywordId }}"
@@ -55,19 +72,13 @@
                    value="{{ $keyword }}"
                    maxlength="200"
                    placeholder="{{ $searchPlaceholder }}"
-                   class="form-input pl-11"
+                   class="form-input library-search__input"
+                   data-library-search-input
                    @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif>
         </div>
 
-        <button type="submit" class="btn-secondary order-2 shrink-0 sm:order-3">
-            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z"/>
-            </svg>
-            搜索
-        </button>
-
         @if ($showType)
-            <div class="order-3 min-w-0 w-full sm:order-2 sm:w-40">
+            <div class="library-search__type">
                 <label for="{{ $typeId }}" class="sr-only">素材类型</label>
                 <select id="{{ $typeId }}" name="type" class="form-input" @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif>
                     <option value="">全部类型</option>
@@ -78,32 +89,49 @@
             </div>
         @endif
 
+        <button type="submit" class="library-btn library-btn--primary library-search__submit">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z"/>
+            </svg>
+            搜索
+        </button>
+
         @if ($resetUrl && $hasActiveFilters)
-            <a href="{{ $resetUrl }}"
-               class="order-4 inline-flex min-h-8 items-center rounded-lg px-2 text-xs font-medium text-ink-500 underline decoration-ink-300 underline-offset-2 transition hover:text-ink-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60 focus-visible:ring-offset-2">
-                清除全部筛选
-            </a>
+            <a href="{{ $resetUrl }}" class="library-search__reset">清除全部筛选</a>
         @endif
     </div>
 
-    <details class="mt-3 min-w-0 rounded-2xl border border-ink-100 bg-ink-50/50 px-3 py-2" data-tag-filter @if ($hasSelectedTag) open @endif>
-        <summary class="flex min-h-8 cursor-pointer select-none items-center gap-2 text-sm font-medium text-ink-700 transition hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60 focus-visible:ring-offset-2">
-            <span>按标签筛选</span>
+    <details class="library-search__tags" data-tag-filter @if ($hasSelectedTag) open @endif>
+        <summary class="library-search__tags-summary" aria-label="{{ $showType ? '筛选类型和标签' : '按标签筛选' }}">
+            <span class="library-search__tags-title">
+                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 0 0 3 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581a2.25 2.25 0 0 0 3.182 0l4.318-4.318a2.25 2.25 0 0 0 0-3.182l-9.581-9.581A2.25 2.25 0 0 0 9.568 3Z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 6h.008v.008H6V6Z"/>
+                </svg>
+                按标签筛选
+            </span>
             @if ($hasSelectedTag)
-                <span class="min-w-0 truncate rounded-full bg-brand-50 px-2 py-0.5 text-xs font-normal text-brand-700 ring-1 ring-inset ring-brand-600/20">{{ $selectedTag }}</span>
+                <span class="library-search__tag-selected">{{ $selectedTag }}</span>
+            @else
+                <span class="library-search__tags-note">精确匹配</span>
             @endif
+            <svg class="library-search__chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/>
+            </svg>
         </summary>
 
-        <div class="mt-2 min-w-0">
-            <label for="{{ $tagId }}" class="mb-1 block text-xs font-medium text-ink-700">{{ $tagLabel }}</label>
+        <div class="library-search__tag-field">
+            <label for="{{ $tagId }}" class="library-search__field-label">{{ $tagLabel }}</label>
             <input id="{{ $tagId }}"
                    type="search"
                    name="tag"
                    value="{{ $selectedTag }}"
                    maxlength="80"
                    placeholder="{{ $tagPlaceholder }}"
-                   class="form-input"
+                   class="form-input library-search__input"
                    @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif>
+            <button type="submit" class="library-btn library-btn--primary">应用筛选</button>
+            <p class="library-search__tag-help">输入完整标签后按 Enter 搜索；标签区分大小写。</p>
         </div>
     </details>
 
@@ -111,3 +139,97 @@
         <p id="{{ $scopeId }}" class="sr-only">{{ $scopeHint }}</p>
     @endif
 </form>
+
+@once
+@push('scripts')
+<script>
+(function () {
+    const hint = document.querySelector('[data-search-shortcut-hint]');
+    const dismiss = hint ? hint.querySelector('[data-search-shortcut-dismiss]') : null;
+    const storageKey = 'visionsy:library-search-hint-hidden';
+    let dismissed = false;
+
+    try {
+        dismissed = window.sessionStorage.getItem(storageKey) === '1';
+    } catch (error) {
+        dismissed = false;
+    }
+
+    if (hint && !dismissed) {
+        hint.hidden = false;
+    }
+
+    if (hint && dismiss) {
+        dismiss.addEventListener('click', function () {
+            hint.hidden = true;
+
+            try {
+                window.sessionStorage.setItem(storageKey, '1');
+            } catch (error) {
+                // 存储不可用时只隐藏当前页面的提示。
+            }
+        });
+    }
+
+    const input = document.querySelector('[data-library-search-form] [data-library-search-input]');
+
+    if (!input) return;
+
+    const isTypingTarget = function (target) {
+        return Boolean(target && typeof target.closest === 'function'
+            && target.closest('input, textarea, select, [contenteditable], [role="textbox"], [role="combobox"]'));
+    };
+
+    const hasOpenOverlay = function () {
+        if (document.querySelector('dialog[open]')) return true;
+
+        const menu = document.querySelector('[aria-expanded="true"]');
+        if (menu) return true;
+
+        return Array.prototype.some.call(
+            document.querySelectorAll('.captcha-modal-overlay, [role="dialog"]'),
+            function (element) {
+                return !element.hidden
+                    && element.getAttribute('aria-hidden') !== 'true'
+                    && element.getClientRects().length > 0
+                    && window.getComputedStyle(element).visibility !== 'hidden';
+            }
+        );
+    };
+
+    document.addEventListener('keydown', function (event) {
+        if (event.defaultPrevented
+            || event.metaKey
+            || event.ctrlKey
+            || event.altKey
+            || event.shiftKey
+            || event.key !== '/'
+            || isTypingTarget(event.target)
+            || hasOpenOverlay()) {
+            return;
+        }
+
+        event.preventDefault();
+        input.focus({ preventScroll: true });
+
+        const rect = input.getBoundingClientRect();
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        if (rect.top < 80 || rect.bottom > window.innerHeight - 40) {
+            input.scrollIntoView({
+                block: 'center',
+                behavior: reduced ? 'auto' : 'smooth',
+            });
+        }
+    });
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key !== 'Escape' || document.activeElement !== input) return;
+        if (document.querySelector('dialog[open]')) return;
+
+        input.blur();
+    });
+})();
+</script>
+@endpush
+@endonce

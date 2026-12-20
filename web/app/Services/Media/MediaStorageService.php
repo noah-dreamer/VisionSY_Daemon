@@ -113,7 +113,6 @@ class MediaStorageService
             'description' => $meta['description'] ?? null,
             // 公开元数据只随本次上传的显式输入写入，绝不从上传者/路径/GPS 推断。
             'credit' => self::trimmedOrNull($meta['credit'] ?? null),
-            'venue' => self::trimmedOrNull($meta['venue'] ?? null),
             'shot_date' => $meta['shot_date'] ?? null,
             'tags' => $tags,
             'type' => $type,
@@ -146,7 +145,7 @@ class MediaStorageService
         ], $attributes);
         if (! $resource->wasRecentlyCreated) {
             $resource->update(array_intersect_key($attributes, array_flip([
-                'title', 'description', 'credit', 'venue', 'shot_date',
+                'title', 'description', 'credit', 'shot_date',
                 'tags', 'uploaded_by', 'original_name', 'is_system_managed',
                 'watermark_position', 'watermark_text',
             ])));
@@ -259,7 +258,6 @@ class MediaStorageService
             'title' => $meta['title'],
             'description' => $meta['description'] ?? null,
             'credit' => self::trimmedOrNull($meta['credit'] ?? null),
-            'venue' => self::trimmedOrNull($meta['venue'] ?? null),
             'shot_date' => $meta['shot_date'] ?? null,
             'tags' => $tags,
             'type' => $type,

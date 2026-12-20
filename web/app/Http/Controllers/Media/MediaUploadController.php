@@ -103,7 +103,7 @@ class MediaUploadController extends Controller
             'tags' => '标签',
             'watermark_position' => '水印位置',
             'watermark_text' => '水印文字',
-            'credit' => '署名', 'venue' => '活动地点', 'shot_date' => '校正拍摄日期',
+            'credit' => '署名', 'shot_date' => '校正拍摄日期',
         ]);
 
         if (($validated['storage_source_id'] ?? null) && ($validated['gallery_id'] ?? null)) {
@@ -127,7 +127,6 @@ class MediaUploadController extends Controller
                 'title' => $validated['title'],
                 'description' => $validated['description'] ?? null,
                 'credit' => $validated['credit'] ?? null,
-                'venue' => $validated['venue'] ?? null,
                 'shot_date' => $validated['shot_date'] ?? null,
                 'tags' => $validated['tags'] ?? null,
                 'storage_source_id' => $validated['storage_source_id'] ?? null,
