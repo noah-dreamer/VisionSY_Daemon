@@ -23,7 +23,7 @@
 @section('content')
     <div class="library-page" data-nav-tone="light">
         <section class="library-shell">
-            <a href="{{ route('media.galleries.index') }}" class="library-back">
+            <a href="{{ route('media.index', ['view' => 'galleries']) }}" class="library-back">
                 <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/></svg>
                 返回图库列表
             </a>
@@ -87,6 +87,12 @@
                 @endauth
             </header>
 
+            <div class="library-viewbar">
+                @can('create', App\Models\MediaResource::class)
+                    <a class="library-btn library-btn--primary" href="{{ route('media.create', ['gallery' => $gallery]) }}">上传素材</a>
+                @endcan
+                @include('media._display')
+            </div>
             <x-library.search-filters
                 :action="route('media.galleries.show', $gallery)"
                 :keyword="$keyword"
@@ -96,11 +102,11 @@
                 :show-type="true"
                 :hidden="$filterHidden"
                 :reset-url="$resetUrl"
-                scope-hint="搜索范围：图库「{{ $gallery->name }}」内的素材（标题、文件名、相机与素材标签；另可按署名、活动地点或拍摄日期，如 2026-10-08 查找）；标签为精确匹配。"
+                scope-hint="搜索范围：图库「{{ $gallery->name }}」内的素材（标题、文件名、相机与素材标签；另可按署名或拍摄日期，如 2026-10-08 查找）；标签为精确匹配。"
                 id-prefix="gallery-asset-filters"
                 form-label="搜索当前图库中的素材"
                 search-label="搜索本图库素材"
-                search-placeholder="搜索本图库的标题、署名、地点或日期…"
+                search-placeholder="搜索本图库的标题、署名或日期…"
                 tag-label="素材标签（精确匹配）"
                 tag-placeholder="输入完整素材标签…"
             />
@@ -150,7 +156,7 @@
                     <x-library.empty-state
                         title="此图库暂无素材"
                         description="此图库尚未包含可浏览的素材。可返回图库列表，或稍后重新扫描。"
-                        :action-url="route('media.galleries.index')"
+                        :action-url="route('media.index', ['view' => 'galleries'])"
                         action-label="返回图库列表"
                         :secondary-url="route('media.index', ['view' => 'photos'])"
                         secondary-label="浏览全部素材"
@@ -159,7 +165,7 @@
                     <x-library.empty-state
                         title="此图库暂无可见素材"
                         description="此图库暂时没有可浏览的素材。可以返回图库列表查看其他活动。"
-                        :action-url="route('media.galleries.index')"
+                        :action-url="route('media.index', ['view' => 'galleries'])"
                         action-label="返回图库列表"
                         :secondary-url="route('media.index', ['view' => 'photos'])"
                         secondary-label="浏览全部素材"

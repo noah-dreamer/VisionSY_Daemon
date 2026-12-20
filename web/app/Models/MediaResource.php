@@ -27,7 +27,6 @@ class MediaResource extends Model
         'title',
         'description',
         'credit',
-        'venue',
         'shot_date',
         'tags',
         'metadata',
@@ -92,7 +91,6 @@ class MediaResource extends Model
     {
         return [
             'credit' => ['nullable', 'string', 'max:60'],
-            'venue' => ['nullable', 'string', 'max:80'],
             'shot_date' => ['nullable', 'string', 'regex:/^\d{4}-\d{2}-\d{2}$/', 'date_format:Y-m-d'],
         ];
     }
@@ -225,14 +223,14 @@ class MediaResource extends Model
     }
 
     /**
-     * 关键词检索：标题、描述、原始文件名、相机、公开的署名/活动地点、
+     * 关键词检索：标题、描述、原始文件名、相机、公开的署名、
      * 有效拍摄日期与标签文本子串，彼此为 OR。
      * 有效日期优先取人工校正的 shot_date，未填写时才使用 taken_at 的日期部分。
      * 文本条件使用显式 ESCAPE '!'，保证 % / _ / 反斜杠按字面量匹配。
      * 标签先经 JSON 解码再做大小写不敏感子串匹配（见 whereTagKeyword），
      * 因此 q 既能命中完整标签，也能命中标签片段（含 CJK / emoji）。
      */
-    public function scopeSearch(Builder $query, ?string $keyword): Builder
+    public function scopeSearch(Builder $query, ?string $keyword, bool $withGallery = false): Builder
     {
         $keyword = trim((string) $keyword);
         if ($keyword === '') {
@@ -242,19 +240,20 @@ class MediaResource extends Model
         $pattern = '%'.self::escapeLike($keyword).'%';
         $table = $query->getModel()->getTable();
 
-        return $query->where(function (Builder $q) use ($table, $pattern, $keyword) {
+        return $query->where(function (Builder $q) use ($table, $pattern, $keyword, $withGallery) {
             $q->whereRaw("{$table}.title LIKE ? ESCAPE '!'", [$pattern])
                 ->orWhereRaw("{$table}.description LIKE ? ESCAPE '!'", [$pattern])
                 ->orWhereRaw("{$table}.original_name LIKE ? ESCAPE '!'", [$pattern])
                 ->orWhereRaw("{$table}.camera LIKE ? ESCAPE '!'", [$pattern])
                 ->orWhereRaw("{$table}.credit LIKE ? ESCAPE '!'", [$pattern])
-                ->orWhereRaw("{$table}.venue LIKE ? ESCAPE '!'", [$pattern])
                 // DATE()/COALESCE 在 MySQL/MariaDB 与 SQLite 下均可把日期列或
                 // datetime 归一为 Y-m-d，便于按选片日期直接检索。
                 ->orWhereRaw(
                     "DATE(COALESCE({$table}.shot_date, {$table}.taken_at)) LIKE ? ESCAPE '!'",
                     [$pattern]
                 )
+                ->when($withGallery, fn ($q) => $q->orWhereHas('gallery',
+                    fn ($g) => $g->visible()->whereRaw("name LIKE ? ESCAPE '!'", [$pattern])))
                 ->orWhere(fn (Builder $tagged) => self::whereTagKeyword($tagged, $keyword, 'or'));
         });
     }

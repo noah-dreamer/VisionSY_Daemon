@@ -4,6 +4,7 @@
 
 @section('content')
     @php
+        $targetGallery = $galleries->firstWhere('id', request()->integer('gallery'));
         $initialWatermarkPosition = old('watermark_position', $defaultWatermarkPosition);
         if (! is_string($initialWatermarkPosition) || ! array_key_exists($initialWatermarkPosition, $watermarkPositions)) {
             $initialWatermarkPosition = $defaultWatermarkPosition;
@@ -197,7 +198,7 @@
                                             class="form-input" required>
                                         <option value="">-- 请选择 --</option>
                                         @foreach($sources as $src)
-                                            <option value="{{ $src->id }}" {{ old('storage_source_id', $sources->first()?->id) == $src->id ? 'selected' : '' }}>
+                                            <option value="{{ $src->id }}" {{ old('storage_source_id', $targetGallery?->storage_source_id ?? $sources->first()?->id) == $src->id ? 'selected' : '' }}>
                                                 {{ $src->name }}
                                             </option>
                                         @endforeach
@@ -213,7 +214,7 @@
                                         <option value="">-- 请选择 --</option>
                                         @foreach($galleries as $gal)
                                             <option value="{{ $gal->id }}" data-source="{{ $gal->storage_source_id }}" data-filter-value="{{ $gal->storage_source_id }}"
-                                                {{ old('gallery_id') == $gal->id ? 'selected' : '' }}>
+                                                {{ old('gallery_id', $targetGallery?->id) == $gal->id ? 'selected' : '' }}>
                                                 {{ $gal->name }} ({{ $gal->storageSource?->name ?? '#' . $gal->storage_source_id }})
                                             </option>
                                         @endforeach
@@ -286,7 +287,7 @@
                             <span class="member-section-index">03</span>
                             <div>
                                 <h2 id="upload-info-title">素材信息</h2>
-                                <p>标题用于检索；署名、地点与拍摄日期帮助归档和署名。</p>
+                                <p>标题用于检索，署名和拍摄日期可选。</p>
                             </div>
                         </div>
 
@@ -309,15 +310,9 @@
                         </div>
                     </section>
 
-                    <section class="member-form-section member-section--watermark" aria-labelledby="watermark-title">
-                        <div class="member-form-section-head">
-                            <span class="member-section-index">04</span>
-                            <div>
-                                <h2 id="watermark-title">水印设置</h2>
-                                <p>仅作用于缩略图、预览图与带水印下载图，原图保持原样。</p>
-                            </div>
-                        </div>
-
+                    <details class="member-form-section member-section--watermark" @if($errors->hasAny(['watermark_text','watermark_position'])) open @endif>
+                        <summary>水印设置</summary>
+                        <p>影响缩略图、预览和水印下载版本。原文件保持不变。</p>
                         <fieldset class="member-watermark-fieldset">
                             <legend class="form-label">水印位置</legend>
 
@@ -367,7 +362,7 @@
                         </div>
 
                         <p class="member-form-note">水印固定在一个角落，并自动适配深浅背景；位置预览仅在本机生成，不会上传或读取原图内容。</p>
-                    </section>
+                    </details>
                 </div>
 
                 <aside class="member-form-aside" aria-labelledby="upload-preview-title">

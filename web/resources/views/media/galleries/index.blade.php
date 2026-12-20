@@ -10,14 +10,15 @@
 @endphp
 
 @section('content')
-<section class="shell py-6 sm:py-10">
-    <div class="mx-auto max-w-6xl space-y-8">
-        <div>
-            <p class="meta-label mb-2">CAMPUS MEDIA LIBRARY</p>
-            <h1 class="h-page text-ink-950">图库</h1>
-            <p class="mt-2 prose-muted">按活动浏览照片与视频，选择图库查看全部素材。</p>
+<section class="library-page">
+    <div class="library-shell">
+        <header class="library-masthead"><h1 class="library-title">素材库</h1></header>
+        <div class="library-viewbar">
+            <nav class="library-tabs" aria-label="媒体视图">
+                <a class="library-tab" href="{{ route('media.index', ['view' => 'photos']) }}">全部素材</a>
+                <a class="library-tab is-active" aria-current="page" href="{{ $resetUrl }}">按图库浏览</a>
+            </nav>
         </div>
-
         <x-library.search-filters
             :action="route('media.galleries.index')"
             :keyword="$keyword"
@@ -60,7 +61,7 @@
                 />
             @endif
         @else
-            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div class="library-gallery-grid">
                 @foreach ($galleries as $gallery)
                     <x-library.gallery-card :gallery="$gallery" :show-scan-status="true" />
                 @endforeach

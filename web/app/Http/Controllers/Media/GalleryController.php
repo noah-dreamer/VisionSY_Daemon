@@ -8,6 +8,7 @@ use App\Models\MediaGallery;
 use App\Models\MediaResource;
 use App\Services\Media\GalleryCoverService;
 use App\Support\LibraryPagination;
+use App\Support\LibrarySelection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -59,18 +60,8 @@ class GalleryController extends Controller
             && $user !== null
             && $request->query('status') === 'archived';
 
-        $resources = $gallery->mediaResources()
-            ->notMissing()
-            ->when($showingArchived,
-                fn ($q) => $q->archived()->manageableBy($user),
-                fn ($q) => $q->active())
-            ->search($keyword)
-            ->tagged($this->queryString($request, 'tag'))
-            ->when(in_array($type, ['image', 'video', 'other'], true),
-                fn ($q) => $q->where('type', $type))
-            ->latest()
-            ->orderByDesc('id')
-            ->paginate(24)
+        $resources = LibrarySelection::query($request->query(), $user, $gallery->id)
+            ->with('uploader')->paginate(LibrarySelection::PAGE_SIZE)
             ->withQueryString();
 
         if ($redirect = LibraryPagination::redirectIfOutOfRange($resources)) {

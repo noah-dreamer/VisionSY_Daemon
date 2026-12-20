@@ -223,6 +223,7 @@ class LibrarySearchTest extends TestCase
 
         $resource = $this->resource([
             'title' => '零标签素材',
+            'uploaded_by' => $admin->id,
             'tags' => ['campus', '0', 'photo'],
         ]);
         $gallery = $this->gallery([
@@ -595,6 +596,55 @@ class LibrarySearchTest extends TestCase
     {
         return $this->withHeader('Authorization', 'Bearer '.$this->managementToken)
             ->getJson('/api/management/v1/'.$path);
+    }
+
+    public function test_cinema_uses_public_trailers_and_only_browsable_story_covers(): void
+    {
+        $gallery = $this->gallery(['name' => '可公开专题', 'tags' => ['摄影手记']]);
+        $private = $this->gallery(['name' => '隐藏专题', 'is_visible' => false]);
+        $this->resource(['gallery_id' => $private->id, 'has_thumb' => true]);
+        $photo = $this->resource(['gallery_id' => $gallery->id, 'has_thumb' => true]);
+        $this->get('/')->assertOk()->assertSee('showcase/0.mp4')->assertSee('可公开专题')
+            ->assertSee(route('media.thumb', $photo))->assertDontSee('隐藏专题')
+            ->assertDontSee(route('media.preview', $photo))->assertDontSee('name="q"', false);
+
+        config(['visionsy.media.guest_browse' => false]);
+        $this->get('/')->assertOk()->assertDontSee('可公开专题')->assertDontSee(route('media.thumb', $photo));
+    }
+
+    public function test_activity_names_only_match_visible_galleries_in_the_public_library(): void
+    {
+        $gallery = $this->gallery(['name' => '校庆%_现场']);
+        $hidden = $this->gallery(['name' => '校庆%_后台', 'is_visible' => false]);
+        $photo = $this->resource(['gallery_id' => $gallery->id]);
+        $this->resource(['gallery_id' => $hidden->id]);
+        $this->resource(['gallery_id' => $this->gallery(['name' => '校庆幕后'])->id]);
+        $response = $this->get(route('media.index', ['view' => 'photos', 'q' => '校庆%_']))->assertOk();
+        $this->assertSame([$photo->id], $this->resourceIds($response));
+    }
+
+    public function test_filmstrip_respects_gallery_scope_sort_and_page_boundaries(): void
+    {
+        $gallery = $this->gallery();
+        $outside = $this->resource(['title' => '其他活动']);
+        $this->resource(['gallery_id' => $gallery->id, 'index_status' => 'missing']);
+        $this->resource(['gallery_id' => $gallery->id, 'status' => 'archived']);
+        $this->resource(['gallery_id' => $gallery->id, 'title' => '跳过']);
+        for ($i = 25; $i >= 1; $i--) {
+            $photos[$i] = $this->resource(['gallery_id' => $gallery->id, 'title' => '操场'.$i,
+                'shot_date' => sprintf('2026-05-%02d', $i)]);
+        }
+        $url = route('media.galleries.show', ['gallery' => $gallery, 'q' => '操场', 'sort' => 'shot'], false);
+        $response = $this->get(route('media.show', ['resource' => $photos[2], 'return_to' => $url]))->assertOk();
+        $strip = collect($response->viewData('strip'));
+        $this->assertCount(25, $strip);
+        $next = $strip->firstWhere('delta', 1);
+        $this->assertSame('操场1', $next['title']);
+        $last = $this->get($next['url'])->assertOk();
+        $this->assertStringContainsString('page=2', $last->viewData('returnTo'));
+        $this->assertSame('操场2', collect($last->viewData('strip'))->firstWhere('delta', -1)['title']);
+        $this->assertSame([], $this->get(route('media.show', ['resource' => $outside,
+            'return_to' => $url]))->assertOk()->viewData('strip'));
     }
 
     private function gallery(array $attributes = []): MediaGallery

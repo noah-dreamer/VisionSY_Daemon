@@ -20,7 +20,6 @@
         $timeFacts = $facts->timeFacts();
         $uploaderName = $facts->uploaderName();
         $attribution = $facts->attribution();
-        $venue = $facts->venue();
         $resolution = $facts->resolution();
         $duration = $facts->duration();
         $frameRate = $facts->frameRate();
@@ -98,9 +97,11 @@
 
                     <h1 class="library-detail__title">{{ $resource->title }}</h1>
 
-                    {{-- 核心事实：拍摄日期 / 署名 / 活动地点 / 活动图库，紧贴标题展示。 --}}
-                    @if ($timeFacts !== [] || $attribution !== null || $venue !== null || $galleryVisible)
-                        <dl class="library-detail__facts">
+                    <dl class="library-detail__facts">
+                            <div class="library-fact">
+                                <dt class="library-fact__label">供稿人</dt>
+                                <dd class="library-fact__value">{{ $uploaderName ?? '未记录' }}</dd>
+                            </div>
                             @foreach ($timeFacts as $timeFact)
                                 <div class="library-fact">
                                     <dt class="library-fact__label">{{ $timeFact['label'] }}</dt>
@@ -132,19 +133,6 @@
                                 </div>
                             @endif
 
-                            @if ($venue !== null)
-                                <div class="library-fact">
-                                    <dt class="library-fact__label">活动地点</dt>
-                                    <dd class="library-fact__value">
-                                        <a
-                                            href="{{ route('media.index', ['view' => 'photos', 'q' => $venue]) }}"
-                                            class="library-fact__link"
-                                            title="按活动地点检索素材"
-                                        >{{ $venue }}</a>
-                                    </dd>
-                                </div>
-                            @endif
-
                             @if ($galleryVisible)
                                 <div class="library-fact">
                                     <dt class="library-fact__label">活动图库</dt>
@@ -167,8 +155,7 @@
                                     </dd>
                                 </div>
                             @endif
-                        </dl>
-                    @endif
+                    </dl>
 
                     {{-- 下载按钮：按用户组分级。首屏可见，权限行为不变。 --}}
                     <div class="library-detail__actions">
@@ -236,6 +223,26 @@
                         @endif
                     </div>
 
+                    @if(count($strip ?? []) > 1)
+                        <nav class="vs-strip" aria-label="连续浏览">
+                            @foreach($strip as $item)
+                                <a href="{{ $item['url'] }}" aria-label="{{ $item['title'] }}"
+                                   data-delta="{{ $item['delta'] }}" @if(!$item['delta']) aria-current="page" @endif>
+                                    @if($item['thumb'])
+                                        <img src="{{ $item['thumb'] }}" loading="lazy" alt="">
+                                    @else
+                                        <span>{{ Str::limit($item['title'], 6) }}</span>
+                                    @endif
+                                </a>
+                            @endforeach
+                        </nav>
+                        @foreach($strip as $item)
+                            @if(abs($item['delta']) === 1)
+                                <a class="vs-step vs-glass" data-step="{{ $item['delta'] }}" href="{{ $item['url'] }}"
+                                   aria-label="{{ $item['delta'] < 0 ? '上一张' : '下一张' }}">{{ $item['delta'] < 0 ? '‹' : '›' }}</a>
+                            @endif
+                        @endforeach
+                    @endif
                     <div class="library-stage__foot">
                         <p class="library-stage__caption">
                             @if ($hasAuthorizedPreview)
@@ -348,13 +355,6 @@
                                 </div>
                             @endif
 
-                            @if ($uploaderName !== null)
-                                <div class="library-spec">
-                                    <dt>投稿者</dt>
-                                    <dd>{{ $uploaderName }}</dd>
-                                </div>
-                            @endif
-
                             <div class="library-spec library-spec--wide">
                                 <dt>下载权限</dt>
                                 <dd class="library-spec__permissions">
@@ -385,6 +385,12 @@
                         </details>
                     @endif
 
+                    @can('update', $resource)
+                        <div class="library-detail__admin">
+                            <a href="{{ route('media.edit', ['resource' => $resource, 'return_to' => $returnTo]) }}" class="library-btn library-btn--outline library-btn--sm">编辑信息</a>
+                        </div>
+                    @endcan
+
                     {{-- 校验与统计：仅管理者可见且默认折叠。 --}}
                     @if ($canManage)
                         <details class="library-detail__group">
@@ -412,7 +418,6 @@
                         {{-- 管理操作 --}}
                         <div class="library-detail__admin">
                             <span class="library-detail__admin-label">管理</span>
-                            <a href="{{ route('media.edit', ['resource' => $resource, 'return_to' => $returnTo]) }}" class="library-btn library-btn--outline library-btn--sm">编辑信息</a>
                             <form method="POST" action="{{ route('media.toggle-archive', $resource) }}">
                                 @csrf
                                 <button type="submit" class="library-btn library-btn--outline library-btn--sm">

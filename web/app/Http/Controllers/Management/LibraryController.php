@@ -181,6 +181,7 @@ class LibraryController extends Controller
      */
     private function resourcePresentation(MediaResource $resource): MediaResource
     {
+        $resource->setAttribute('can_edit_metadata', auth()->user()->can('update', $resource));
         $resource->setAttribute('thumbnail_url', $resource->has_thumb
             ? $this->coverThumbnailUrl((int) $resource->id) : null);
 
@@ -197,7 +198,7 @@ class LibraryController extends Controller
         $galleryId = $this->queryString($request, 'gallery_id');
         $derivativeStatus = $this->queryString($request, 'derivative_status');
 
-        $result = MediaResource::with('gallery:id,name')
+        $result = MediaResource::with(['gallery:id,name', 'uploader:id,display_name'])
             ->search($this->queryString($request, 'q'))
             ->tagged($this->queryString($request, 'tag'))
             ->when($galleryId !== '', fn ($q) => $q->where('gallery_id', $galleryId))
@@ -213,12 +214,20 @@ class LibraryController extends Controller
     }
     public function showResource(MediaResource $resource)
     {
-        $resource->loadMissing('gallery:id,name');
+        $resource->loadMissing(['gallery:id,name', 'uploader:id,display_name']);
 
         return response()->json(['data' => $this->resourcePresentation($resource)]);
     }
     public function saveResource(Request $request, MediaResource $resource)
     {
+        // Changing only the archive state is a separate management operation.
+        if ($request->has('status') && $request->except('status') === []) {
+            abort_unless($request->user()->can('manage', $resource), 403);
+            $resource->update($request->validate(['status' => ['required', Rule::in(['active', 'archived'])]]));
+            $this->audit($request, 'media.status_changed', 'media_resource', $resource->id);
+            return response()->json(['message' => '素材状态已更新。']);
+        }
+        abort_unless($request->user()->can('update', $resource), 403);
         $data = $request->validate(['title' => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:2000'], 'tags' => ['nullable', 'array', 'max:12'],
             'tags.*' => ['nullable', 'string', 'max:80'], 'status' => [Rule::in(['active', 'archived'])],
@@ -228,7 +237,7 @@ class LibraryController extends Controller
             $data['tags'] = TagList::normalize($data['tags']);
         }
         // 公开字段同理：缺省保留，显式 null / 空字符串清空。
-        foreach (['credit', 'venue', 'shot_date'] as $field) {
+        foreach (['credit', 'shot_date'] as $field) {
             if (! array_key_exists($field, $data)) {
                 continue;
             }

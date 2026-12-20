@@ -46,7 +46,7 @@ class UserGroup extends Model
             'can_download_watermarked' => ['下载水印压缩图', '可下载带单角水印的照片或视频海报（JPG）'],
             'can_download_original' => ['下载无水印原图', '可下载未加水印的原始文件'],
             'can_upload' => ['上传素材', '对应 RS 权限 c：可创建资源'],
-            'can_manage_media' => ['管理全部素材', '对应 RS e0/资源管理：编辑、归档、删除任意素材'],
+            'can_manage_media' => ['管理全部素材', '归档、恢复和删除素材，信息仅供稿人可修改'],
         ];
     }
 

@@ -39,6 +39,9 @@
         @endif
     @endforeach
 
+    @if($showType && request('sort') === 'shot')
+        <input type="hidden" name="sort" value="shot">
+    @endif
     <div class="library-search__head">
         @if ($formLabel !== '')
             <p class="library-search__label">{{ $formLabel }}</p>
@@ -99,7 +102,7 @@
     </div>
 
     <details class="library-search__tags" data-tag-filter @if ($hasSelectedTag) open @endif>
-        <summary class="library-search__tags-summary">
+        <summary class="library-search__tags-summary" aria-label="{{ $showType ? '筛选类型和标签' : '按标签筛选' }}">
             <span class="library-search__tags-title">
                 <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 0 0 3 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581a2.25 2.25 0 0 0 3.182 0l4.318-4.318a2.25 2.25 0 0 0 0-3.182l-9.581-9.581A2.25 2.25 0 0 0 9.568 3Z"/>
@@ -127,6 +130,7 @@
                    placeholder="{{ $tagPlaceholder }}"
                    class="form-input library-search__input"
                    @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif>
+            <button type="submit" class="library-btn library-btn--primary">应用筛选</button>
             <p class="library-search__tag-help">输入完整标签后按 Enter 搜索；标签区分大小写。</p>
         </div>
     </details>

@@ -15,15 +15,15 @@ class DashboardTest extends TestCase
         $this->get('/dashboard')->assertRedirect(route('login'));
     }
 
-    public function test_active_user_sees_enter_media_library_button(): void
+    public function test_active_user_sees_permissions_and_connection(): void
     {
         $user = User::factory()->create();
 
         $this->actingAs($user)
             ->get('/dashboard')
             ->assertOk()
-            ->assertSee('进入媒体库')
-            ->assertSee(route('media.index'));
+            ->assertDontSee('进入媒体库')
+            ->assertSee('连接信息')->assertSee('账号权限');
     }
 
     public function test_disabled_user_sees_disabled_notice(): void

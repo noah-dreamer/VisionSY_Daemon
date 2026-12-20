@@ -33,9 +33,6 @@
     // 第二行只展示有值的拍摄事实，避免与上行有效日期混淆或堆叠占位符。
     $cardFacts = [];
 
-    if (trim((string) ($resource->venue ?? '')) !== '') {
-        $cardFacts[] = '活动地点：'.trim((string) $resource->venue);
-    }
 
     $durationSeconds = $resource->duration_seconds !== null
         ? (int) round((float) $resource->duration_seconds)
@@ -102,6 +99,7 @@
             </a>
         </h3>
 
+        <p class="vs-contributor">供稿人 <strong>{{ $resource->uploader?->display_name ?? '未记录' }}</strong></p>
         @if ($publicCredit !== '' || $effectiveShotDate !== null)
             <p class="library-resource-card__byline">
                 @if ($publicCredit !== '')

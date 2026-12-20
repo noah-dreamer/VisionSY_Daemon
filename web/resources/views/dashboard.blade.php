@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', '开始使用 · VisionSY')
+@section('title', '个人中心 · VisionSY')
 
 @push('head')
     <meta name="intranet-probe-url" content="{{ $intranetProbeUrl }}">
@@ -32,7 +32,7 @@
                 ['浏览与检索', '全部可见图库'],
                 ['高清预览与下载', '不受限额'],
                 ['上传与投稿', '向图库提交素材'],
-                ['管理素材', '编辑、归档、删除'],
+                ['管理素材', '归档、恢复与删除'],
             ];
         } elseif ($group) {
             $abilityFlags = [
@@ -41,7 +41,7 @@
                 'can_download_watermarked' => ['下载压缩图', '带水印版本'],
                 'can_download_original' => ['下载原图', '无水印原文件'],
                 'can_upload' => ['上传投稿', '向图库提交素材'],
-                'can_manage_media' => ['管理素材', '编辑与归档'],
+                'can_manage_media' => ['管理素材', '归档、恢复与删除'],
             ];
 
             foreach ($abilityFlags as $flag => [$label, $note]) {
@@ -72,6 +72,10 @@
 @section('content')
     <div class="member-page member-dashboard">
         <div class="member-shell">
+            <div class="mb-5 flex flex-wrap items-center justify-between gap-4">
+                <h1 class="text-2xl font-semibold">个人中心</h1>
+                <a class="member-button member-button--quiet" href="{{ route('settings.index') }}">账号设置</a>
+            </div>
 
             <section class="member-account" aria-labelledby="account-title">
                 <div class="member-account-id">
@@ -90,7 +94,7 @@
                             <span class="member-dot" aria-hidden="true"></span>
                             账号状态 · {{ $statusLabel }}
                         </p>
-                        <h1 id="account-title" class="member-title">你好，{{ $user->display_name }}</h1>
+                        <h2 id="account-title" class="member-title">{{ $user->display_name }}</h2>
                         <p class="member-email">{{ $user->email }}</p>
 
                         <div class="member-badges">
@@ -170,77 +174,32 @@
                     </div>
                 </section>
             @else
-                <div class="member-workbench">
-                    <section class="member-panel member-next" aria-labelledby="next-step-title">
-                        <p class="member-section-no">01 <span>下一步 / NEXT</span></p>
-                        <h2 id="next-step-title" class="member-next-title">进入媒体库</h2>
-                        <p class="member-lede">
-                            检索、浏览与下载校园媒体素材。权限随账号身份生效，素材页会同步显示你可用的预览与下载方式。
-                        </p>
-
-                        <div class="member-next-actions">
-                            <a href="{{ $mediaLibraryUrl }}" class="member-button member-button--primary">
-                                进入媒体库
-                                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12l-7.5 7.5M21 12H3"/></svg>
-                            </a>
-
-                            @can('create', \App\Models\MediaResource::class)
-                                <a href="{{ route('media.create') }}" class="member-button member-button--quiet">
-                                    上传素材
-                                </a>
-                            @endcan
-                        </div>
-
-                        <div class="member-connection-row">
-                            <span class="member-micro-label">连接方式</span>
-                            <span id="network-status" class="member-connection text-ink-400" role="status" aria-live="polite">
-                                <span class="h-2 w-2 rounded-full bg-ink-300" aria-hidden="true"></span>检测中...
-                            </span>
-                        </div>
+                <div class="account-panels">
+                    <section class="member-panel" aria-labelledby="permissions-title">
+                        <h2 id="permissions-title">账号权限</h2>
+                        <p>{{ $permissionSource }} · 仅能编辑自己供稿的素材信息</p>
+                        <ul class="account-rights">
+                            @forelse ($abilities as [$label, $note])
+                                <li><strong>{{ $label }}</strong><span>{{ $note }}</span></li>
+                            @empty
+                                <li>尚未开通媒体操作权限</li>
+                            @endforelse
+                        </ul>
                     </section>
-
-                    <aside class="member-panel member-identity" aria-labelledby="identity-title">
-                        <div class="member-panel-head">
+                    <section class="member-panel" aria-labelledby="connection-title">
+                        <h2 id="connection-title">连接信息</h2>
+                        <dl class="account-connection">
                             <div>
-                                <p class="member-section-no">02 <span>身份 / IDENTITY</span></p>
-                                <h2 id="identity-title">身份与权限</h2>
-                            </div>
-                            <span class="member-tag">{{ $isAdmin ? '管理员' : ($group ? '组成员' : '基础权限') }}</span>
-                        </div>
-
-                        <dl class="member-ledger">
-                            <div>
-                                <dt>所属组别</dt>
-                                <dd>{{ $groupName }}</dd>
-                            </div>
-                            <div>
-                                <dt>权限说明</dt>
-                                <dd>{{ $permissionSource }}</dd>
-                            </div>
-                            <div class="member-ledger-ability">
-                                <dt>可以做什么</dt>
-                                <dd>
-                                    @if ($abilities !== [])
-                                        <ul class="member-ability-list">
-                                            @foreach ($abilities as [$label, $note])
-                                                <li>
-                                                    <strong>{{ $label }}</strong>
-                                                    <span>{{ $note }}</span>
-                                                </li>
-                                            @endforeach
-                                        </ul>
-                                    @else
-                                        <p class="member-permission-note">当前账号尚未开通媒体操作权限，请联系管理员。</p>
-                                    @endif
+                                <dt>连接方式</dt>
+                                <dd id="network-status" class="member-connection" role="status">
+                                    <span class="h-2 w-2 rounded-full bg-ink-300" aria-hidden="true"></span>检测中…
                                 </dd>
                             </div>
+                            <div><dt>服务地址</dt><dd>{{ request()->getHttpHost() }}</dd></div>
+                            <div><dt>当前 IP</dt><dd>{{ request()->ip() }}</dd></div>
+                            <div><dt>访问协议</dt><dd>{{ request()->isSecure() ? 'HTTPS' : 'HTTP' }}</dd></div>
                         </dl>
-
-                        <a href="{{ route('settings.index') }}" class="member-text-link">
-                            {{ $isAdmin ? '账户与系统设置' : '账户与设置' }}
-                            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
-                        </a>
-                    </aside>
+                    </section>
                 </div>
 
                 @if (! $isAdmin)

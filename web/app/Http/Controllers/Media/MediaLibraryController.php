@@ -12,6 +12,7 @@ use App\Services\Media\GalleryCoverService;
 use App\Services\Media\MediaStorageService;
 use App\Support\LibraryNavigation;
 use App\Support\LibraryPagination;
+use App\Support\LibrarySelection;
 use App\Support\TagList;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -82,19 +83,8 @@ class MediaLibraryController extends Controller
             && $user !== null
             && $request->query('status') === 'archived';
 
-        $resources = MediaResource::query()
-            ->with('uploader')
-            ->notMissing()
-            ->when($showingArchived,
-                fn ($q) => $q->archived()->manageableBy($user),
-                fn ($q) => $q->active())
-            ->search($this->queryString($request, 'q'))
-            ->tagged($this->queryString($request, 'tag'))
-            ->when(in_array($type, ['image', 'video', 'other'], true),
-                fn ($q) => $q->where('type', $type))
-            ->latest()
-            ->orderByDesc('id')
-            ->paginate(24)
+        $resources = LibrarySelection::query($request->query(), $user)
+            ->with('uploader')->paginate(LibrarySelection::PAGE_SIZE)
             ->withQueryString();
 
         if ($redirect = LibraryPagination::redirectIfOutOfRange($resources)) {
@@ -139,9 +129,12 @@ class MediaLibraryController extends Controller
 
         $user = $request->user();
 
+        $returnTo = LibraryNavigation::returnUrl($request->query('return_to'));
+
         return view('media.show', [
+            'strip' => LibrarySelection::filmstrip($returnTo, $resource, $user),
             'resource' => $resource,
-            'returnTo' => LibraryNavigation::returnUrl($request->query('return_to')),
+            'returnTo' => $returnTo,
             'canPreview' => $user !== null && $user->can('preview', $resource),
             'canDownloadOriginal' => $user !== null && $user->can('downloadOriginal', $resource),
             'canDownloadWatermarked' => $user !== null && $user->can('downloadWatermarked', $resource),
@@ -151,7 +144,7 @@ class MediaLibraryController extends Controller
 
     public function edit(Request $request, MediaResource $resource): View
     {
-        Gate::authorize('manage', $resource);
+        Gate::authorize('update', $resource);
 
         return view('media.edit', [
             'resource' => $resource,
@@ -161,7 +154,7 @@ class MediaLibraryController extends Controller
 
     public function update(Request $request, MediaResource $resource, AuditLogger $audit): RedirectResponse
     {
-        Gate::authorize('manage', $resource);
+        Gate::authorize('update', $resource);
 
         // 渐进式编辑器提交数组，传统表单提交 CSV 字符串；按实际类型选择规则，
         // 避免数组被字符串规则误判，也避免标量被数组规则放过。
@@ -176,7 +169,7 @@ class MediaLibraryController extends Controller
             ...MediaResource::publicMetadataRules(),
         ], [], [
             'title' => '标题', 'description' => '描述', 'tags' => '标签',
-            'credit' => '署名', 'venue' => '活动地点', 'shot_date' => '校正拍摄日期',
+            'credit' => '署名', 'shot_date' => '校正拍摄日期',
         ]);
 
         $attributes = [
@@ -186,7 +179,7 @@ class MediaLibraryController extends Controller
         ];
 
         // 请求未携带的公开字段保持原值；显式空字符串 / null 表示清空。
-        foreach (['credit', 'venue', 'shot_date'] as $field) {
+        foreach (['credit', 'shot_date'] as $field) {
             if (! array_key_exists($field, $validated)) {
                 continue;
             }

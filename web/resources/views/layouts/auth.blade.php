@@ -10,7 +10,7 @@
     @include('partials.vite-react-preamble')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-ink-50 text-ink-900">
+<body class="vs-auth min-h-screen bg-ink-50 text-ink-900">
     {{-- 校园实景原图带 0.20 透明度；这里只做 alpha 还原，不引入外部资源。 --}}
     <svg aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
         <defs>
@@ -36,10 +36,10 @@
                 </a>
 
                 <div class="max-w-[29rem]">
-                    <p class="edition-kicker edition-kicker--light">校园摄影年鉴 / Campus Photo Annual</p>
+                    <p class="edition-kicker edition-kicker--light">VisionSY　 /　校园影像</p>
                     <h2 class="auth-title">校园影像档案</h2>
                     <p class="mt-5 max-w-[25rem] text-sm leading-[1.85] text-white/75">
-                        统一归档校园照片、视频与设计素材。按账号权限浏览与取用，让每一次记录都有出处。
+                        登录后查看可用的预览、下载和投稿权限。
                     </p>
 
                     {{-- 校名白色原图，保持原始宽高比例 --}}

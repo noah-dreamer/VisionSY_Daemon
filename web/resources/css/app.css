@@ -1,6 +1,9 @@
 @import './edition.css';
 @import './library.css';
 @import './member.css';
+@import './navigation.css';
+@import './cinema.css';
+@import './workspace.css';
 
 @tailwind base;
 @tailwind components;
