@@ -427,14 +427,13 @@ function armRestoreFromBackLink(link) {
 
     if (!resourceId) return;
 
+    // A viewer may have advanced to another item or page. Anchor the current
+    // photo at the same height as the thumbnail that opened the viewer.
     const position = readJson(positionKey(listUrl, resourceId));
-
-    if (!position || String(position.resourceId || '') !== resourceId) return;
-
-    if (Date.now() - Number(position.savedAt || 0) > POSITION_MAX_AGE) {
-        removeStorage(positionKey(listUrl, resourceId));
-
-        return;
+    if (!position || Date.now() - position.savedAt > POSITION_MAX_AGE) {
+        writeJson(positionKey(listUrl, resourceId), {
+            resourceId, viewportTop: 100, linkRole: 'cover', savedAt: Date.now(),
+        });
     }
 
     // The marker is what makes the restore explicit. It is written only when

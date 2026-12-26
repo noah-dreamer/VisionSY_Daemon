@@ -116,5 +116,5 @@ export function initViewerGestures(viewer, step) {
         }, { passive: false });
     }
     fit();
-    return { reset, zoom, get zoomed() { return scale > 1; } };
+    return { reset, zoom, destroy: () => observer.disconnect(), get zoomed() { return scale > 1; } };
 }

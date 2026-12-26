@@ -268,3 +268,16 @@ body:has(.vs-viewer) #main { padding: 0; }
 }
 @keyframes viewer-arrive { from { opacity: 0; transform: translateX(var(--slide)); } }
 @keyframes viewer-leave { to { opacity: 0; transform: translateX(calc(-1 * var(--slide))); } }
+.supports-refraction .viewer-bar{backdrop-filter:url(#top-lens) blur(5px) saturate(125%)}
+.supports-refraction .vs-viewer .vs-strip{backdrop-filter:url(#dock-lens) blur(5px) saturate(125%)}
+.vs-viewer .library-stage__frame.is-loading{background:var(--placeholder,none) center/contain no-repeat}
+.vs-viewer .library-stage__frame.is-loading img{opacity:0}
+.vs-viewer .library-stage__frame img{transition:opacity .18s,transform .22s ease-out}
+.viewer-icon:active{scale:.94}
+.viewer-info[open] .viewer-panel,.viewer-download[open] .viewer-menu {animation:panel-in .24s var(--ease)}
+@keyframes panel-in{from{opacity:0;translate:10px 0}}
+@supports (transition-behavior:allow-discrete){
+    .viewer-info::details-content,.viewer-download::details-content{transition:opacity .16s,content-visibility .16s allow-discrete}
+    .viewer-info:not([open])::details-content,.viewer-download:not([open])::details-content{opacity:0}
+}
+@media(prefers-reduced-transparency:reduce){.viewer-glass{background:#212121;backdrop-filter:none!important}}

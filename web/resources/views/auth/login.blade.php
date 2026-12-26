@@ -9,6 +9,11 @@
           x-data="{ solved: {{ config('visionsy.captcha.enabled') ? 'false' : 'true' }} }"
           x-on:claw:verified.window="solved = true">
         @csrf
+        @if(request()->integer('media_id') > 0)
+            <input type="hidden" name="media_id" value="{{ request()->integer('media_id') }}">
+            <input type="hidden" name="return_to" value="{{ \App\Support\LibraryNavigation::returnUrl(request('return_to')) }}">
+            <input type="hidden" name="intent" value="{{ request('intent') === 'download' ? 'download' : 'preview' }}">
+        @endif
         <x-field name="email" label="邮箱" type="email" :value="old('email')"
                  required autofocus autocomplete="username" />
         <x-field name="password" label="密码" type="password" required autocomplete="current-password">

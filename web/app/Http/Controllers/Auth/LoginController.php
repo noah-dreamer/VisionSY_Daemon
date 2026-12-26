@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Models\MediaResource;
+use App\Support\LibraryNavigation;
 use App\Services\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -76,6 +78,20 @@ class LoginController extends Controller
         $user->forceFill(['last_login_at' => now()])->save();
 
         $audit->log('user.logged_in', $user, 'user', (string) $user->id);
+
+        // Only reconstruct an internal, authorized detail URL. Never start a download on login.
+        if ($user->isActive() && $request->integer('media_id') > 0) {
+            $resource = MediaResource::find($request->integer('media_id'));
+            if ($resource && $user->can('view', $resource)) {
+                $request->session()->forget('url.intended');
+                $url = route('media.show', [
+                    'resource' => $resource,
+                    'return_to' => LibraryNavigation::returnUrl($request->input('return_to')),
+                ]);
+
+                return redirect()->to($url.($request->input('intent') === 'download' ? '#download' : ''));
+            }
+        }
 
         return redirect()->intended(route('dashboard'));
     }

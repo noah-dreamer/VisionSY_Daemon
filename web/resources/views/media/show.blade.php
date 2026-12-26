@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
-@section('title', $resource->title.' · 媒体库 · VisionSY')
+@php $displayTitle = trim((string) $resource->title) !== '' ? $resource->title : ($resource->original_name ?: '未命名作品'); @endphp
+@section('title', $displayTitle.' · 媒体库 · VisionSY')
 
 @push('head')
     <meta name="intranet-probe-url" content="{{ config('visionsy.intranet_probe_url') }}">
@@ -23,6 +24,7 @@
 @section('content')
     @php
         $returnTo = $returnTo ?? \App\Support\LibraryNavigation::returnUrl(null);
+        $loginContext = ['media_id' => $resource->id, 'return_to' => $returnTo];
         $facts = \App\Support\MediaFacts::from($resource);
         $gallery = $resource->gallery;
         // 不可见图库只作为内部归属，不展示名称与链接。
@@ -81,7 +83,7 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5 3 12l7 7M3 12h18"/></svg>
             </a>
             <div class="viewer-heading">
-                <h1 title="{{ $resource->title }}">{{ $resource->title }}</h1>
+                <h1 title="{{ $displayTitle }}">{{ $displayTitle }}</h1>
                 <p title="{{ $uploaderName ?? '未记录' }}">供稿人 <span>{{ $uploaderName ?? '未记录' }}</span></p>
             </div>
 
@@ -101,7 +103,7 @@
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
                         </button>
                     </div>
-                    <h3>{{ $resource->title }}</h3>
+                    <h3>{{ $displayTitle }}</h3>
                     <p class="viewer-format">
                         {{ $resource->type->label() }}
                         @if ($resource->is_raw) · RAW @endif
@@ -346,6 +348,9 @@
                 </summary>
                 <div class="viewer-menu viewer-glass">
                     @auth
+                        @if ($isVideo)
+                            <p class="library-note">{{ $canDownloadOriginal ? '网页仅提供静帧。下载原文件后可播放视频。' : '本页仅提供视频静帧。播放视频需要原文件下载权限。' }}</p>
+                        @endif
                         @if ($canDownloadOriginal)
                             <a href="{{ route('media.download.original', $resource) }}" class="intranet-download-link">
                                 {{ $isVideo ? '下载无水印原文件' : '下载无水印原图' }}
@@ -369,7 +374,7 @@
                             <p class="library-note">{{ $isVideo ? '水印预览暂不可用' : '压缩图暂不可用' }}</p>
                         @endif
                     @else
-                        <a href="{{ route('login') }}">登录后下载</a>
+                        <a href="{{ route('login', $loginContext + ['intent' => 'download']) }}">登录后下载</a>
                     @endauth
                 </div>
             </details>
@@ -382,10 +387,13 @@
         </header>
 
         <section id="viewer-stage" class="viewer-stage" aria-label="素材预览">
-            <div class="library-stage__frame">
+            <div class="library-stage__frame"
+                 @if($hasAuthorizedPreview && $resource->has_thumb)
+                     style="--placeholder:url('{{ route('media.thumb', $resource) }}')"
+                 @endif>
                 @if ($hasAuthorizedPreview || $resource->has_thumb)
                     <img src="{{ route($hasAuthorizedPreview ? 'media.preview' : 'media.thumb', $resource) }}"
-                         alt="{{ $resource->title }}" draggable="false" fetchpriority="high"
+                         alt="{{ $displayTitle }}" draggable="false" fetchpriority="high"
                          class="{{ $hasAuthorizedPreview ? 'library-stage__image' : 'library-stage__thumb' }}"
                          style="view-transition-name:vs-media-{{ $resource->id }}"
                          @if ($hasAuthorizedPreview) data-library-preview-image @endif>
@@ -404,7 +412,7 @@
             @if (! $hasAuthorizedPreview && $resource->has_thumb)
                 <p class="viewer-message">
                     @guest
-                        <a href="{{ route('login') }}">登录后可查看高清带水印预览。</a>
+                        <a href="{{ route('login', $loginContext) }}">登录后可查看高清带水印预览。</a>
                     @else
                         {{ $canPreview ? '暂时没有可用高清预览，请稍后刷新。' : '当前账号无高清预览权限，请联系管理员。' }}
                     @endguest
@@ -442,7 +450,7 @@
             <dialog id="media-lightbox" class="library-lightbox" aria-labelledby="media-lightbox-title">
                 <div class="library-lightbox__panel">
                     <div class="library-lightbox__bar">
-                        <p id="media-lightbox-title" class="library-lightbox__title">{{ $resource->title }}</p>
+                        <p id="media-lightbox-title" class="library-lightbox__title">{{ $displayTitle }}</p>
                         <button type="button" class="library-lightbox__close" data-lightbox-close aria-label="关闭大图查看" autofocus>
                             <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
                         </button>
