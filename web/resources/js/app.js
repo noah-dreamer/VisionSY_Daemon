@@ -1,3 +1,4 @@
+import { mediaUpload } from './upload';
 import { initCollection } from './collection';
 import Alpine from 'alpinejs';
 import {
@@ -41,28 +42,7 @@ Alpine.data('verifyCodeInput', (initialCooldown = 0) => ({
     },
 }));
 
-/* 媒体库上传页：拖拽选择文件 */
-Alpine.data('mediaUpload', () => ({
-    dragging: false,
-    submitting: false,
-    fileName: '',
-    fileSize: '',
-    setFile(files) {
-        if (!files || !files.length) return;
-        const file = files[0];
-        // 拖拽路径下同步到 <input type=file>
-        if (this.$refs.input && this.$refs.input.files !== files) {
-            const dt = new DataTransfer();
-            dt.items.add(file);
-            this.$refs.input.files = dt.files;
-        }
-        this.fileName = file.name;
-        const units = ['B', 'KB', 'MB', 'GB'];
-        let size = file.size, u = 0;
-        while (size >= 1024 && u < units.length - 1) { size /= 1024; u++; }
-        this.fileSize = `${size.toFixed(u === 0 ? 0 : 1)} ${units[u]}`;
-    },
-}));
+Alpine.data('mediaUpload', mediaUpload);
 
 window.Alpine = Alpine;
 Alpine.start();

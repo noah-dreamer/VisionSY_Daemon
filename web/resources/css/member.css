@@ -59,7 +59,7 @@
 .account-facts + .account-note { font-size: 13px; }
 @media (min-width: 851px) {
     .account-connection-wide { grid-column: 1 / -1; }
-    .account-connection-wide .account-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+    .account-connection-wide .account-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
     .account-connection-wide .account-facts > div { display: block; }
     .account-connection-wide .account-facts dd { margin-top: 5px; text-align: left; }
 }
@@ -223,4 +223,20 @@
     .member-heading, .settings-content .account-title { margin-bottom: 26px; }
     .member-positions label { font-size: 13px; gap: 5px; }
     .member-form > .account-actions { gap: 14px; }
+}
+.submission-options { min-width:0; }
+.submission-options summary { min-height:44px; padding:10px 0; font-size:15px; font-weight:550; }
+.submission-options > :not(summary) { margin:14px 0 0; }
+.upload-queue ol{max-height:320px;overflow:auto;margin-top:14px}
+.upload-queue li{padding:10px 4px;overflow-wrap:anywhere}
+.upload-queue label span,.upload-queue small{display:block;color:var(--secondary);font-size:13px}
+.upload-queue .account-link{text-decoration:underline}
+.member-form .account-actions p{flex-basis:100%}
+.connection-details summary{font-size:18px;font-weight:600;min-height:44px;line-height:1.5}
+.connection-details summary span{font-size:14px;font-weight:400;color:var(--secondary);margin-left:12px}
+@media(max-width:760px){
+    .member-upload .account-stack{gap:15px}
+    .member-upload .member-dropzone{min-height:106px}
+    .member-upload .member-field-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .member-upload .member-preview:not(:has(img.member-preview-img)) .member-preview-stage{display:none}
 }

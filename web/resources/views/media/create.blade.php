@@ -13,7 +13,7 @@
     <div class="member-page member-upload">
         <header class="member-heading">
             <h1 class="account-title">上传素材</h1>
-            <p class="account-note">上传后自动生成缩略图和预览。仅获授权的用户可下载原文件。</p>
+            <p class="account-note">可多选照片、视频和其他文件。照片生成预览图，视频提取预览帧。</p>
         </header>
         <form method="POST" action="{{ route('media.store') }}" enctype="multipart/form-data"
               class="member-form"
@@ -136,6 +136,9 @@
                           input.value = '';
                           input.dispatchEvent(new Event('change', { bubbles: true }));
                       }
+                      this.queue = [];
+                      this.notice = '';
+                      this.$root.querySelector('#title').disabled = false;
                       this.fileName = '';
                       this.fileSize = '';
                       this.dragging = false;
@@ -158,7 +161,7 @@
                       ).slice(0, 20).join('');
                   },
               }"
-              @submit="submitting = true">
+              @submit="submitFiles($event)">
             @csrf
 
             <div class="account-stack">
@@ -172,10 +175,10 @@
                         </svg>
                         <span role="status" x-text="fileName || '选择文件或拖放到这里'">选择文件或拖放到这里</span>
                         <span class="form-hint" x-text="fileSize || '单个文件最大 {{ $maxUploadMb }} MB'">单个文件最大 {{ $maxUploadMb }} MB</span>
-                        <input id="file" name="file" type="file" class="sr-only" required
+                        <input id="file" name="file" type="file" :multiple="true" :disabled="submitting" class="sr-only" required
                                @change="setFile($event.target.files)" x-ref="input">
                     </label>
-                    <div class="account-actions" x-show="fileName" x-cloak>
+                    <div class="account-actions" x-show="fileName && !submitting" x-cloak>
                         <button type="button" class="account-link" @click="$refs.input.click()">重新选择</button>
                         <button type="button" class="account-link" @click="clearFile()">移除文件</button>
                     </div>
@@ -216,14 +219,36 @@
                         暂无可选图库，提交后将尝试归入默认根图库。
                     </p>
                 @endif
-                <x-field name="title" label="标题" :value="old('title')" required :maxlength="120" />
-                @include('media._public-metadata-fields', ['resource' => null])
+                <div x-show="!queue.length">
+                    <x-field name="title" label="标题" :value="old('title')" required :maxlength="120" />
+                </div>
+                <div class="upload-queue" x-cloak x-show="queue.length">
+                    <h2>作品标题</h2>
+                    <p class="form-hint">每个文件单独入库，共用署名、日期、描述、标签和水印。下方只预览第一项。</p>
+                    <ol>
+                        <template x-for="(item, index) in queue" :key="index">
+                            <li>
+                                <label>
+                                    <span x-text="item.file.name"></span>
+                                    <input type="text" maxlength="120" required class="form-input"
+                                           x-model="item.title" x-show="!item.url" :disabled="!!item.url || submitting">
+                                </label>
+                                <a class="account-link" :href="item.url" x-show="item.url" x-text="item.title"></a>
+                                <small x-text="item.message"></small>
+                            </li>
+                        </template>
+                    </ol>
+                </div>
+                <details class="submission-options" @if($errors->any() || old('credit') || old('description') || old('shot_date')) open @endif>
+                    <summary>署名、拍摄日期与描述（可选）</summary>
+                    @include('media._public-metadata-fields', ['resource' => null])
                 <div>
                     <label for="description" class="form-label">描述（可选）</label>
                     <textarea id="description" name="description" rows="3" maxlength="2000"
                               class="form-input" placeholder="拍摄场合、人物或注意事项">{{ old('description') }}</textarea>
                     @error('description')<p class="form-error" role="alert">{{ $message }}</p>@enderror
                 </div>
+                </details>
                 <x-tag-input name="tags" :value="old('tags')" />
             </div>
 
@@ -243,6 +268,8 @@
                     </div>
                 </div>
                 <p class="form-hint">位置预览仅在本机生成。水印用于缩略图、预览和带水印下载，原文件保持不变。</p>
+                <details class="submission-options" @if($errors->any() || old('watermark_text')) open @endif>
+                    <summary>调整水印位置与文字</summary>
                 <fieldset>
                     <legend class="form-label">水印位置</legend>
                     <div class="member-positions">
@@ -267,12 +294,19 @@
                            placeholder="留空使用 {{ $defaultWatermarkText }}" @input="onTextInput($event)">
                     @error('watermark_text')<p class="form-error" role="alert">{{ $message }}</p>@enderror
                 </div>
+                </details>
             </aside>
 
             <div class="account-actions">
-                <button type="submit" class="account-button" :disabled="submitting"
+                <p role="status" x-show="notice" x-text="notice"></p>
+                <button type="button" class="account-link" x-cloak x-show="queue.length && submitting" @click="stopRequested = true" x-text="stopRequested ? '将在当前文件完成后暂停' : '暂停后续上传'"></button>
+                <button type="submit" class="account-button" :disabled="submitting || (queue.length > 0 && queue.every(item => item.url))"
                         x-text="submitting ? '上传中，请稍候…' : '上传到图库'">上传到图库</button>
-                <a href="{{ route('media.index') }}" class="account-link">取消，返回媒体库</a>
+                @if($targetGallery?->is_visible)
+                    <a href="{{ route('media.galleries.show', $targetGallery) }}" class="account-link">取消，返回图库</a>
+                @else
+                    <a href="{{ route('media.index', ['view'=>'photos']) }}" class="account-link">取消，返回素材库</a>
+                @endif
             </div>
         </form>
     </div>

@@ -129,6 +129,9 @@
                         <div><dt>{{ $label }}</dt><dd>{{ $note }}</dd></div>
                     @endforeach
                 </dl>
+                @cannot('create', App\Models\MediaResource::class)
+                    <p class="account-note">当前账号未开通投稿。如需投稿，请联系学校宣传部或素材库管理员。</p>
+                @endcannot
                 @if (empty($abilities))
                     <p class="account-note">所在用户组尚未开通媒体操作权限。</p>
                 @else
@@ -136,19 +139,20 @@
                 @endif
             </section>
             <section @class(['account-connection-wide' => $isAdmin]) aria-labelledby="connection-title">
-                <h2 id="connection-title">连接信息</h2>
-                <dl class="account-facts">
-                    <div><dt>连接方式</dt><dd id="network-status" role="status">检测中…</dd></div>
+                <details class="connection-details">
+                    <summary id="connection-title">连接信息 <span id="network-status" role="status">检测中…</span></summary>
+                    <dl class="account-facts">
                     <div><dt>服务地址</dt><dd>{{ request()->getHttpHost() }}</dd></div>
                     <div><dt>当前 IP</dt><dd>{{ request()->ip() }}</dd></div>
                     <div><dt>访问协议</dt><dd>{{ request()->isSecure() ? 'HTTPS' : 'HTTP' }}</dd></div>
-                </dl>
+                    </dl>
+                </details>
             </section>
             @if (! $isAdmin)
                 <section aria-labelledby="quota-title">
                     <h2 id="quota-title">下载额度</h2>
                     @if ($downloadUnlimited)
-                        <p class="account-note">{{ $group ? '不限额' : '按账号默认额度' }}</p>
+                        <p class="account-note">每日不限次数</p>
                     @else
                         <p class="account-quota">今日剩余 <strong>{{ $downloadRemaining }}</strong> 次</p>
                         <progress aria-label="今日已用下载额度" value="{{ $downloadPercent }}" max="100"></progress>
