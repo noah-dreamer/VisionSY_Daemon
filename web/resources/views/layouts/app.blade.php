@@ -10,7 +10,7 @@
     @stack('head')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="flex min-h-screen flex-col {{ request()->routeIs('home','media.index','media.show','media.galleries.*') ? 'vs-dark' : 'vs-member' }}">
+<body class="flex min-h-screen flex-col {{ request()->routeIs('home','media.show') ? 'vs-dark' : 'vs-member' }}">
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[80] focus:rounded focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:shadow-lift">跳转到主要内容</a>
     <svg class="fixed h-0 w-0" aria-hidden="true" focusable="false">
         <defs>
@@ -125,10 +125,10 @@
             @mouseenter="pause"
             @mouseleave="resume"
             @keydown.escape.window="close"
-            class="fixed right-4 top-20 z-[75] w-[calc(100%-2rem)] max-w-sm overflow-hidden rounded-2xl border bg-white shadow-card sm:right-6
+            class="vs-toast fixed right-4 top-20 z-[75] w-[calc(100%-2rem)] max-w-sm overflow-hidden rounded-2xl border bg-white shadow-card sm:right-6
                    {{ $toastTone === 'error'
                        ? 'border-red-200'
-                       : 'border-emerald-200' }}"
+                       : 'border-neutral-200' }}"
             role="{{ $toastTone === 'error' ? 'alert' : 'status' }}"
             x-cloak
         >
@@ -137,7 +137,7 @@
                     class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full
                            {{ $toastTone === 'error'
                                ? 'bg-red-100 text-red-600'
-                               : 'bg-emerald-100 text-emerald-600' }}"
+                               : 'bg-neutral-100 text-neutral-900' }}"
                 >
                     @if ($toastTone === 'error')
                         <svg
@@ -203,13 +203,13 @@
                 class="h-1 w-full
                        {{ $toastTone === 'error'
                            ? 'bg-red-100'
-                           : 'bg-emerald-100' }}"
+                           : 'bg-neutral-100' }}"
             >
                 <div
                     class="h-full transition-[width] duration-100 ease-linear
                            {{ $toastTone === 'error'
                                ? 'bg-red-500'
-                               : 'bg-emerald-500' }}"
+                               : 'bg-neutral-800' }}"
                     :style="`width: ${progress}%`"
                 ></div>
             </div>

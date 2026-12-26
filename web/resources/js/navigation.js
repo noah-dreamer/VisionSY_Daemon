@@ -5,7 +5,7 @@ export function initNavigation() {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
     const guide = document.querySelector('#guide');
     const page = Number(top.dataset.active);
-    const section = () => guide && (location.hash === '#guide' || guide.getBoundingClientRect().top < innerHeight * .55) ? 2 : page;
+    const section = () => guide && (location.hash === '#guide' || guide.getBoundingClientRect().top < innerHeight * .55 || (scrollY > 0 && Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight - 2)) ? 2 : page;
     let active = section();
     let origin = active;
     const key = 'vs:nav-transition';
@@ -128,13 +128,24 @@ export function initNavigation() {
     addEventListener('pageshow', e => { if (e.persisted) select(section()); });
     if (guide) {
         const update = () => {
-            const i = guide.getBoundingClientRect().top < innerHeight * .55 ? 2 : 0;
+            const i = guide.getBoundingClientRect().top < innerHeight * .55 || (scrollY > 0 && Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight - 2) ? 2 : 0;
             if (active !== i) select(i);
         };
         let timer;
         addEventListener('scroll', () => { clearTimeout(timer); timer = setTimeout(update, 130); }, {passive:true});
     }
-    top.addEventListener('pointermove', e => {
-        if (e.pointerType === 'mouse' && !reduce.matches) top.style.setProperty('--shine', e.clientX - top.getBoundingClientRect().left + 'px');
-    });
+    // Adapt glass only at a surface boundary, without sampling the video pixels.
+    const film = document.querySelector('.cinema');
+    let frame = 0;
+    function tone() {
+        frame = 0;
+        const edge = film?.getBoundingClientRect().bottom ?? 0;
+        top.classList.toggle('over-film', edge > top.offsetTop + top.offsetHeight / 2);
+        top.classList.toggle('scrolled', scrollY > 12);
+        document.querySelector('.vs-dock').classList.toggle('over-film', edge > innerHeight - 46);
+    }
+    function schedule() { if (!frame) frame = requestAnimationFrame(tone); }
+    addEventListener('scroll', schedule, { passive:true });
+    addEventListener('resize', schedule);
+    tone();
 }

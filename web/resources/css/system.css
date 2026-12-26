@@ -1,0 +1,56 @@
+:root {
+    --paper:#f8f8f7;
+    --ink:#191919;
+    --secondary:#60605e;
+    --hairline:#19191920;
+    --panel:#fff;
+    --surface-page:248 248 247;
+    --surface-card:255 255 255;
+    --surface-ink:25 25 25;
+    --text-strong:25 25 25;
+    --text-body:60 60 60;
+    --text-muted:96 96 94;
+    --line:222 222 221;
+    --line-strong:180 180 178;
+    --brand:27 27 27;
+    --accent:41 41 41;
+    --gutter:clamp(16px,3vw,72px);
+    --gap:clamp(4px,.5vw,10px);
+    --unit:4px;
+    --control-radius:10px;
+    --panel-radius:18px;
+    --float:0 8px 32px #00000014,0 1px 4px #0001;
+    --sans:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI","PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+    --quick:150ms;
+    --motion:260ms;
+    --cross:420ms;
+    --ease:cubic-bezier(.21,.75,.17,1);
+    --nav-sticky-offset:80px;
+    font-family:var(--sans);
+    color:var(--ink);
+    background:var(--paper);
+    scroll-padding-block:86px 18px;
+    -webkit-font-smoothing:antialiased;
+}
+body {font:400 16px/1.55 var(--sans);color:var(--ink);background:var(--paper)}
+button,a,summary {-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button,summary {cursor:pointer}
+button:disabled {cursor:not-allowed}
+:focus-visible {outline:2px solid currentColor;outline-offset:3px}
+::selection {background:#85858555}
+.vs-toast {border-radius:14px;box-shadow:var(--float)}
+.vs-foot,.vs-foot nav {display:flex;align-items:center;gap:8px 24px;flex-wrap:wrap}
+.vs-foot {justify-content:space-between;padding:18px var(--gutter);color:var(--secondary);font-size:13px}
+.vs-foot a,.vs-foot button {display:inline-flex;align-items:center;min-height:44px}
+.vs-foot :is(a,button):hover {color:var(--ink);text-decoration:underline}
+.vs-symbol {display:block;flex-shrink:0;width:21px;height:21px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:760px){:root{scroll-padding-block:76px calc(100px + env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce) {
+    html, body, *, *::before, *::after {animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+@view-transition { navigation:auto }
+::view-transition-group(*){animation-duration:var(--cross);animation-timing-function:var(--ease)}
+::view-transition-old(root),::view-transition-new(root){animation-duration:180ms}
+@media(prefers-reduced-motion:reduce){
+    ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
+}

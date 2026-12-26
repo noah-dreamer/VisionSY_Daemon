@@ -2,7 +2,8 @@ export function initGlass() {
     if (typeof CSS === 'undefined' || typeof CSS.supports !== 'function') return;
     if (!CSS.supports('backdrop-filter', 'blur(1px)') &&
         !CSS.supports('-webkit-backdrop-filter', 'blur(1px)')) return;
-    if (/firefox/i.test(navigator.userAgent)) return;
+    if (!/Chrom(e|ium)\//.test(navigator.userAgent) || navigator.deviceMemory <= 2 ||
+        matchMedia('(prefers-reduced-transparency: reduce), (forced-colors: active)').matches) return;
     const probe = document.createElement('div');
     probe.style.backdropFilter = 'url(#liquid-lens-probe)';
     probe.style.webkitBackdropFilter = 'url(#liquid-lens-probe)';
@@ -65,12 +66,14 @@ export function initGlass() {
             return canvas.toDataURL();
         };
 
-        let raf = 0;
+        let raf = 0, size;
         const refresh = () => {
             const rect = { width: bar.offsetWidth, height: bar.offsetHeight };
             const w = Math.max(2, Math.round(rect.width));
             const h = Math.max(2, Math.round(rect.height));
             const radius = parseFloat(getComputedStyle(bar).borderTopLeftRadius) || 24;
+            if (!bar.offsetWidth || size === w + 'x' + h) return;
+            size = w + 'x' + h;
             const map = buildMap(w, h, radius);
             feImage.setAttribute('href', map);
             feImage.setAttribute('x', '0');

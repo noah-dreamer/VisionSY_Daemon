@@ -1,67 +1,94 @@
 @extends('layouts.app')
-@section('title', '校园影像档案 · VisionSY')
+@section('title', 'VisionSY · 校园影像')
 @section('content')
-    <section class="cinema" aria-label="影像放映室">
-        @foreach($films as $film)
-            <video muted playsinline preload="{{ $loop->first ? 'auto' : 'none' }}"
-                   class="{{ $loop->first ? 'live' : '' }}" aria-hidden="true"
-                   @if($loop->first) poster="{{ asset('showcase/'.$film['poster']) }}" @endif
-                   data-poster="{{ asset('showcase/'.$film['poster']) }}"
-                   data-title="{{ $film['title'] }}" data-subtitle="{{ $film['subtitle'] }}"
-                   src="{{ asset('showcase/'.$film['file']) }}"></video>
-        @endforeach
-        <div class="film-title">
-            <p class="film-kicker">影像放映室　 /　 VOL. <span>01</span></p>
-            <h1>{{ $films[0]['title'] }}</h1>
-            <em>{{ $films[0]['subtitle'] }}</em>
-        </div>
-        <div class="film-controls">
-            <button class="vs-glass" data-play aria-label="播放">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l13 8-13 8Z"/></svg>
-            </button>
-            <span>01</span>
+    @if(count($films))
+        <section class="cinema" aria-label="作品放映">
             @foreach($films as $film)
-                <button class="film-track" aria-label="{{ $film['title'] }}"><i></i></button>
+                <video muted playsinline preload="{{ $loop->first ? 'auto' : 'none' }}"
+                    class="{{ $loop->first ? 'live' : '' }}" aria-hidden="true"
+                    @if($loop->first) poster="{{ asset('showcase/'.$film['poster']) }}" @endif
+                    data-poster="{{ asset('showcase/'.$film['poster']) }}"
+                    data-title="{{ $film['title'] }}" src="{{ asset('showcase/'.$film['file']) }}"></video>
             @endforeach
-            <span>{{ sprintf('%02d', count($films)) }}</span>
-            <button data-prev class="vs-glass" aria-label="上一部"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-            <button data-next class="vs-glass" aria-label="下一部"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-            <a href="#stories">往下探索 ↓</a>
-        </div>
-    </section>
-    <div id="stories">
-        @foreach($stories as $story)
-            <section class="photo-story">
-                <div data-reveal>
-                    <p class="film-kicker">摄影手记　 /　 {{ sprintf('%02d', $loop->iteration) }}</p>
-                    <h2>{{ $story->name }}</h2>
-                    @if($story->description)<p>{{ Str::limit($story->description, 160) }}</p>@endif
-                    <a class="film-link" href="{{ route('media.galleries.show', $story) }}">看这组照片　 →</a>
+            <div class="cinema-caption">
+                <h1>{{ $films[0]['title'] }}</h1>
+                <div class="film-controls">
+                    <button data-play aria-label="播放"><x-symbol name="play"/></button>
+                    <div class="film-tracks">
+                        @foreach($films as $film)
+                            <button class="film-track" aria-label="播放 {{ $film['title'] }}"><i></i></button>
+                        @endforeach
+                    </div>
+                    <time data-elapsed>0:00</time>
+                    @if(count($films)>1)
+                        <button data-prev aria-label="上一部"><x-symbol name="prev"/></button>
+                        <button data-next aria-label="下一部"><x-symbol name="next"/></button>
+                    @endif
                 </div>
-                <a data-reveal data-reveal-delay="130" href="{{ route('media.galleries.show', $story) }}">
-                    <img loading="lazy" src="{{ $story->cover_items[0]['thumbnail_url'] }}" alt="{{ $story->name }}">
-                </a>
+                <p role="status" data-play-status></p>
+            </div>
+            <a class="cinema-browse" href="{{ route('media.index', ['view'=>'photos']) }}">浏览素材库 <x-symbol name="arrow"/></a>
+        </section>
+    @else
+        <h1 class="sr-only">VisionSY 校园影像</h1>
+    @endif
+    <div class="home-page {{ count($films) ? '' : 'without-films' }}" id="stories">
+        @if($stories->isNotEmpty())
+            <section aria-labelledby="albums">
+                <header class="home-heading">
+                    <h2 id="albums">图库精选</h2>
+                    <a href="{{ route('media.index', ['view'=>'galleries']) }}">全部图库 <x-symbol name="arrow"/></a>
+                </header>
+                <div class="home-albums">
+                    @foreach($stories as $story)
+                        <a href="{{ route('media.galleries.show', $story) }}">
+                            <img src="{{ $story->cover_items[0]['thumbnail_url'] }}" loading="lazy" alt="">
+                            <span>{{ $story->name }} <x-symbol name="arrow"/></span>
+                        </a>
+                    @endforeach
+                </div>
             </section>
-        @endforeach
-    </div>
-    <section id="guide" class="film-about">
-        <div data-reveal>
-            <p class="film-kicker">关于 VisionSY</p>
-            <h2>从你的镜头，<br>看见实验中学。</h2>
-            <p>这里收藏着湖北省武昌实验中学的校园影像。<br>如果你也拍下了学校的一刻，欢迎投稿。</p>
-            @guest
-                <a class="film-link" href="{{ route('login') }}">登录投稿　 →</a>
-            @else
-                @can('create', App\Models\MediaResource::class)
-                    <a class="film-link" href="{{ route('media.create') }}">上传作品　 →</a>
+        @endif
+        @if($latest->isNotEmpty())
+            <section aria-labelledby="latest">
+                <header class="home-heading">
+                    <h2 id="latest">最近入库</h2>
+                    <a href="{{ route('media.index',['view'=>'photos']) }}">全部素材 <x-symbol name="arrow"/></a>
+                </header>
+                <div class="home-latest">
+                    @foreach($latest as $item)
+                        <a href="{{ route('media.show', $item) }}">
+                            <img src="{{ route('media.thumb', $item) }}" loading="lazy" alt="">
+                            <strong>{{ $item->title ?: $item->original_name }}</strong>
+                            <span>{{ $item->created_at?->format('Y.m.d') }}{{ $item->uploader ? ' · '.$item->uploader->display_name : '' }}</span>
+                        </a>
+                    @endforeach
+                </div>
+            </section>
+        @endif
+        <section id="guide" aria-labelledby="guide-heading">
+            <div>
+                <h2 id="guide-heading">关于 VisionSY</h2>
+                <p>湖北省武昌实验中学的校园影像库。按活动查找照片与视频，也可以将自己的作品交给学校归档。</p>
+                @guest
+                    <a class="contribute" href="{{ route('login') }}">登录投稿 <x-symbol name="arrow"/></a>
                 @else
-                    <a class="film-link" href="{{ route('dashboard') }}">查看我的权限　 →</a>
-                @endcan
-            @endguest
-            <details>
-                <summary>校园网激活与分级下载</summary>
-                <p>注册后验证邮箱，在校园网内完成激活。高清预览、水印版本及原文件的取用范围由账号权限决定。</p>
-            </details>
-        </div>
-    </section>
+                    @can('create', App\Models\MediaResource::class)
+                        <a class="contribute" href="{{ route('media.create') }}">上传作品 <x-symbol name="arrow"/></a>
+                    @else
+                        <a class="contribute" href="{{ route('dashboard') }}">查看我的权限 <x-symbol name="arrow"/></a>
+                    @endcan
+                @endguest
+                @if($latest->isEmpty())
+                    <a class="contribute" href="{{ route('media.index',['view'=>'photos']) }}">浏览素材库 <x-symbol name="arrow"/></a>
+                @endif
+            </div>
+            <div class="guide-list">
+                <details><summary>如何找到活动照片？</summary><p>在素材库按图库浏览，或搜索活动名称、素材标题、署名和拍摄日期。电脑上可按 / 搜索，用左右方向键切换作品。</p></details>
+                <details><summary>如何激活账号？</summary><p>注册后完成邮箱验证，再连接校园网登录。在个人中心可以重新检测网络和查看账号状态。</p></details>
+                <details><summary>能下载哪些版本？</summary><p>打开作品，点击下载查看当前账号可用的版本。原件和水印版本的权限与每日额度由用户组决定。</p></details>
+                <details><summary>怎样投稿和修改信息？</summary><p>有投稿权限时，素材库会显示上传入口。上传后可在作品信息中修改标题、标签和署名。只有供稿账号可以修改。</p></details>
+            </div>
+        </section>
+    </div>
 @endsection
