@@ -1,3 +1,4 @@
+import { initCollection } from './collection';
 import Alpine from 'alpinejs';
 import {
     initAutoSubmitFilters,
@@ -13,6 +14,7 @@ import { initViewer } from './viewer';
 
 document.documentElement.classList.add('js');
 document.addEventListener('DOMContentLoaded', () => {
+    initCollection();
     initGlass();
     initNavigation();
     initCinema();

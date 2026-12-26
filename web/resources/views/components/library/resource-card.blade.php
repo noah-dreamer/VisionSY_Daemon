@@ -10,6 +10,8 @@
     // gallery) so detail -> edit -> update can return to the same results.
     $returnTo = \App\Support\LibraryNavigation::returnUrl(request()->getRequestUri());
     $resourceUrl = route('media.show', ['resource' => $resource, 'return_to' => $returnTo]);
+    $displayTitle = trim((string) $resource->title) ?: ($resource->original_name ?: '未命名作品');
+    $ratio = $resource->width > 0 && $resource->height > 0 ? $resource->width / $resource->height : 1.5;
     $titleId = 'resource-card-title-'.$resource->id;
 
     $inGallery = $gallery !== null;
@@ -55,15 +57,15 @@
 
 <article class="library-resource-card"
          aria-labelledby="{{ $titleId }}"
-         data-media-library-card
+         data-media-library-card data-ratio="{{ $ratio }}" style="--ratio:{{ $ratio }}"
          data-media-library-resource-id="{{ $resource->id }}">
     <a href="{{ $resourceUrl }}"
        data-media-library-card-link="cover"
        class="library-resource-card__media"
-       aria-label="{{ $resource->title }}">
+       aria-label="{{ $displayTitle }}">
         @if ($resource->has_thumb)
             <img src="{{ route('media.thumb', $resource) }}"
-                 alt=""
+                 alt="" style="view-transition-name:vs-media-{{ $resource->id }}"
                  loading="lazy"
                  decoding="async"
                  class="library-resource-card__image">
@@ -75,10 +77,12 @@
             </span>
         @endif
 
+        @if($isVideo || $resource->type->value !== 'image')
         <span class="library-media-label{{ $isVideo ? ' library-media-label--signal' : '' }}">
             @if ($isVideo)<span class="library-media-label__dot" aria-hidden="true"></span>@endif
             {{ $typeLabel }}
         </span>
+        @endif
 
         @if ($isArchived)
             <span class="library-media-label library-media-label--muted library-media-label--right">已归档</span>
@@ -94,12 +98,17 @@
             <a href="{{ $resourceUrl }}"
                data-media-library-card-link="title"
                class="library-resource-card__title"
-               title="{{ $resource->title }}">
-                {{ $resource->title }}
+               title="{{ $displayTitle }}">
+                {{ $displayTitle }}
             </a>
         </h3>
 
         <p class="vs-contributor">供稿人 <strong>{{ $resource->uploader?->display_name ?? '未记录' }}</strong></p>
+        <details class="photo-meta" data-floating>
+            <summary aria-label="查看 {{ $displayTitle }} 的素材信息" title="素材信息"><x-symbol name="info"/></summary>
+            <div class="filter-sheet">
+                <strong>{{ $displayTitle }}</strong>
+                <p>供稿人 {{ $resource->uploader?->display_name ?? '未记录' }}</p>
         @if ($publicCredit !== '' || $effectiveShotDate !== null)
             <p class="library-resource-card__byline">
                 @if ($publicCredit !== '')
@@ -130,5 +139,7 @@
             label="素材标签"
             class="library-card-tags"
         />
+            </div>
+        </details>
     </div>
 </article>

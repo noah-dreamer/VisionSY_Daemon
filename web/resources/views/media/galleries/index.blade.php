@@ -12,27 +12,7 @@
 @section('content')
 <section class="library-page">
     <div class="library-shell">
-        <header class="library-masthead"><h1 class="library-title">素材库</h1></header>
-        <div class="library-viewbar">
-            <nav class="library-tabs" aria-label="媒体视图">
-                <a class="library-tab" href="{{ route('media.index', ['view' => 'photos']) }}">全部素材</a>
-                <a class="library-tab is-active" aria-current="page" href="{{ $resetUrl }}">按图库浏览</a>
-            </nav>
-        </div>
-        <x-library.search-filters
-            :action="route('media.galleries.index')"
-            :keyword="$keyword"
-            :selected-tag="$selectedTag"
-            :reset-url="$resetUrl"
-            scope-hint="搜索范围：图库列表（图库名称、描述与图库标签）；标签为精确匹配，只筛选图库本身。"
-            id-prefix="gallery-list-filters"
-            form-label="搜索图库列表"
-            search-label="搜索图库"
-            search-placeholder="搜索图库名称、描述或标签…"
-            tag-label="图库标签（精确匹配）"
-            tag-placeholder="输入完整图库标签…"
-        />
-
+        @include('media._toolbar', ['isGalleries'=>true])
         @if (! $galleries->isEmpty() || $hasActiveFilters)
             <x-library.results-summary
                 :total="$galleries->total()"
