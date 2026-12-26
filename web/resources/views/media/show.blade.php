@@ -4,6 +4,20 @@
 
 @push('head')
     <meta name="intranet-probe-url" content="{{ config('visionsy.intranet_probe_url') }}">
+    <link rel="expect" blocking="render" href="#viewer-stage">
+    <script>
+        // pagereveal can run before deferred application modules. Use the server's
+        // strip order so filtered galleries and reverse history travel match.
+        window.addEventListener('pagereveal', ({ viewTransition }) => {
+            const from = window.navigation?.activation?.from?.url;
+            if (!viewTransition?.types || !from) return;
+            const path = new URL(from).pathname;
+            const source = Array.from(document.querySelectorAll('.vs-strip [data-delta]'))
+                .find(link => link.pathname === path);
+            const delta = Number(source?.dataset.delta);
+            if (delta) viewTransition.types.add(delta < 0 ? 'viewer-next' : 'viewer-previous');
+        });
+    </script>
 @endpush
 
 @section('content')
@@ -61,210 +75,105 @@
         }
     @endphp
 
-    <div class="library-page library-detail-page" data-nav-tone="light">
-        <section class="library-shell">
-            <div class="library-detail__topbar">
-                <a
-                    href="{{ $returnTo ?? route('media.index', ['view' => 'photos']) }}"
-                    class="library-back"
-                    data-media-library-back
-                >
-                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12l7.5-7.5M3 12h18"/>
-                    </svg>
-                    返回浏览结果
-                </a>
-
-                <p class="library-detail__topmeta">
-                    {{ $resource->type->label() }}
-                    @if ($resource->status->value === 'archived')
-                        <span aria-hidden="true">·</span> 已归档
-                    @endif
-                </p>
+    <div class="vs-viewer library-detail-page" data-nav-tone="dark">
+        <header class="viewer-bar viewer-glass">
+            <a href="{{ $returnTo }}" class="viewer-icon" data-media-library-back aria-label="返回浏览结果" title="返回浏览结果 (Esc)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5 3 12l7 7M3 12h18"/></svg>
+            </a>
+            <div class="viewer-heading">
+                <h1 title="{{ $resource->title }}">{{ $resource->title }}</h1>
+                <p title="{{ $uploaderName ?? '未记录' }}">供稿人 <span>{{ $uploaderName ?? '未记录' }}</span></p>
             </div>
 
-            <div class="library-detail">
-                <header class="library-detail__head">
-                    <div class="library-detail__badges">
-                        <span class="library-chip library-chip--type">{{ $resource->type->label() }}</span>
-                        @if ($resource->is_raw)
-                            <span class="library-chip library-chip--raw">RAW</span>
-                        @endif
-                        @if ($resource->status->value === 'archived')
-                            <span class="library-chip library-chip--muted">已归档</span>
-                        @endif
+            @if ($showLightbox)
+                <button type="button" class="viewer-icon" data-lightbox-open hidden aria-label="查看大图" title="查看大图">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5M7.5 10.5h6m-3-3v6"/></svg>
+                </button>
+            @endif
+            <details class="viewer-info">
+                <summary class="viewer-icon" aria-label="素材信息" title="素材信息 (I)">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.3"/></svg>
+                </summary>
+                <aside class="viewer-panel viewer-glass" aria-label="素材信息">
+                    <div class="viewer-panel-head">
+                        <h2>素材信息</h2>
+                        <button type="button" class="viewer-icon" data-info-close hidden aria-label="关闭素材信息">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+                        </button>
                     </div>
-
-                    <h1 class="library-detail__title">{{ $resource->title }}</h1>
-
-                    <dl class="library-detail__facts">
-                            <div class="library-fact">
-                                <dt class="library-fact__label">供稿人</dt>
-                                <dd class="library-fact__value">{{ $uploaderName ?? '未记录' }}</dd>
-                            </div>
-                            @foreach ($timeFacts as $timeFact)
-                                <div class="library-fact">
-                                    <dt class="library-fact__label">{{ $timeFact['label'] }}</dt>
-                                    <dd class="library-fact__value">
-                                        <span>{{ $timeFact['value'] }}</span>
-                                        @if (! in_array($timeFact['note'], ['按上传记录显示', '按图库收录记录显示'], true))
-                                            <span class="library-fact__note">{{ $timeFact['note'] }}</span>
-                                        @endif
-                                    </dd>
-                                </div>
-                            @endforeach
-
-                            @if ($attribution !== null)
-                                <div class="library-fact">
-                                    <dt class="library-fact__label">署名</dt>
-                                    <dd class="library-fact__value">
-                                        @if ($facts->credit() !== null)
-                                            {{-- 人工补录的署名有检索索引；文件内作者仅作展示，不做链接。 --}}
-                                            <a
-                                                href="{{ route('media.index', ['view' => 'photos', 'q' => $attribution['value']]) }}"
-                                                class="library-fact__link"
-                                                title="按署名检索素材"
-                                            >{{ $attribution['value'] }}</a>
-                                        @else
-                                            <span>{{ $attribution['value'] }}</span>
-                                        @endif
-                                        <span class="library-fact__note">{{ $attribution['note'] }}</span>
-                                    </dd>
-                                </div>
-                            @endif
-
-                            @if ($galleryVisible)
-                                <div class="library-fact">
-                                    <dt class="library-fact__label">活动图库</dt>
-                                    <dd class="library-fact__value">
-                                        <a href="{{ $galleryUrl }}" class="library-fact__link library-fact__link--gallery">
-                                            <svg class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z"/>
-                                            </svg>
-                                            <span>{{ $gallery->name }}</span>
-                                            <svg class="h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/>
-                                            </svg>
-                                        </a>
-                                        @if ($gallery->event_started_at)
-                                            <span class="library-fact__note">
-                                                {{ $gallery->event_started_at->format('Y-m-d') }}
-                                                @if ($gallery->event_ended_at) ~ {{ $gallery->event_ended_at->format('Y-m-d') }} @endif
-                                            </span>
-                                        @endif
-                                    </dd>
-                                </div>
-                            @endif
-                    </dl>
-
-                    {{-- 下载按钮：按用户组分级。首屏可见，权限行为不变。 --}}
-                    <div class="library-detail__actions">
-                        @auth
-                            @if ($canDownloadOriginal)
-                                <a href="{{ route('media.download.original', $resource) }}" class="library-btn library-btn--primary intranet-download-link">
-                                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
-                                    {{ $isVideo ? '下载无水印原文件' : '下载无水印原图' }}
-                                </a>
-                            @endif
-                            @if ($canDownloadWatermarked && $resource->has_preview)
-                                <a href="{{ route('media.download.watermarked', $resource) }}" class="library-btn library-btn--outline intranet-download-link">
-                                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
-                                    {{ $isVideo ? '下载带水印预览图' : '下载带水印压缩图' }}
-                                </a>
-                            @endif
-                            @if (! $canDownloadOriginal && ! $canDownloadWatermarked)
-                                <div class="library-note library-note--warning">
-                                    @if (auth()->user()->isActive())
-                                        <span>当前账号无下载权限，请联系管理员。</span>
-                                    @else
-                                        <span>账号尚未激活，请前往<a href="{{ route('dashboard') }}">账户面板</a>完成激活验证。</span>
-                                    @endif
-                                </div>
-                            @endif
-                        @else
-                            <a href="{{ route('login') }}" class="library-btn library-btn--primary">登录后下载</a>
-                        @endauth
-                    </div>
-                </header>
-
-                <div class="library-detail__stage" data-nav-tone="dark">
-                    <div class="library-stage__frame">
+                    <h3>{{ $resource->title }}</h3>
+                    <p class="viewer-format">
+                        {{ $resource->type->label() }}
+                        @if ($resource->is_raw) · RAW @endif
+                        @if ($resource->status->value === 'archived') · 已归档 @endif
                         @if ($hasAuthorizedPreview)
-                            <img src="{{ route('media.preview', $resource) }}"
-                                 alt="{{ $resource->title }}"
-                                 class="library-stage__image"
-                                 data-library-preview-image
-                                 decoding="async">
+                            · {{ $isVideo ? '视频预览帧' : '带水印压缩预览' }}
                         @elseif ($resource->has_thumb)
-                            <div class="library-stage__fallback">
-                                <img src="{{ route('media.thumb', $resource) }}"
-                                     alt="{{ $resource->title }}"
-                                     class="library-stage__thumb"
-                                     decoding="async">
-                                @guest
-                                    <p class="library-stage__message">登录后可查看高清带水印预览。</p>
-                                @else
-                                    @if (! $canPreview)
-                                        <p class="library-stage__message">当前账号无高清预览权限，请联系管理员。</p>
-                                    @else
-                                        <p class="library-stage__message">暂时没有可用高清预览，请稍后刷新。</p>
-                                    @endif
-                                @endguest
-                            </div>
+                            · 缩略图预览
                         @else
-                            <div class="library-stage__placeholder">
-                                <svg class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"/></svg>
-                                @if (in_array($resource->type?->value, ['image', 'video'], true))
-                                    <p>暂时没有可用预览。</p>
-                                @else
-                                    <p>该类型素材暂无网页预览（.{{ $resource->original_ext }}）</p>
-                                @endif
+                            · 暂无预览
+                        @endif
+                        @if ($resolution !== null) · {{ $resolution }} @endif
+                    </p>
+                    <dl class="library-detail__facts">
+                        <div class="library-fact">
+                            <dt class="library-fact__label">供稿人</dt>
+                            <dd class="library-fact__value">{{ $uploaderName ?? '未记录' }}</dd>
+                        </div>
+                        @foreach ($timeFacts as $timeFact)
+                            <div class="library-fact">
+                                <dt class="library-fact__label">{{ $timeFact['label'] }}</dt>
+                                <dd class="library-fact__value">
+                                    <span>{{ $timeFact['value'] }}</span>
+                                    @if (! in_array($timeFact['note'], ['按上传记录显示', '按图库收录记录显示'], true))
+                                        <span class="library-fact__note">{{ $timeFact['note'] }}</span>
+                                    @endif
+                                </dd>
+                            </div>
+                        @endforeach
+
+                        @if ($attribution !== null)
+                            <div class="library-fact">
+                                <dt class="library-fact__label">署名</dt>
+                                <dd class="library-fact__value">
+                                    @if ($facts->credit() !== null)
+                                        {{-- 人工补录的署名有检索索引；文件内作者仅作展示，不做链接。 --}}
+                                        <a
+                                            href="{{ route('media.index', ['view' => 'photos', 'q' => $attribution['value']]) }}"
+                                            class="library-fact__link"
+                                            title="按署名检索素材"
+                                        >{{ $attribution['value'] }}</a>
+                                    @else
+                                        <span>{{ $attribution['value'] }}</span>
+                                    @endif
+                                    <span class="library-fact__note">{{ $attribution['note'] }}</span>
+                                </dd>
                             </div>
                         @endif
-                    </div>
 
-                    @if(count($strip ?? []) > 1)
-                        <nav class="vs-strip" aria-label="连续浏览">
-                            @foreach($strip as $item)
-                                <a href="{{ $item['url'] }}" aria-label="{{ $item['title'] }}"
-                                   data-delta="{{ $item['delta'] }}" @if(!$item['delta']) aria-current="page" @endif>
-                                    @if($item['thumb'])
-                                        <img src="{{ $item['thumb'] }}" loading="lazy" alt="">
-                                    @else
-                                        <span>{{ Str::limit($item['title'], 6) }}</span>
+                        @if ($galleryVisible)
+                            <div class="library-fact">
+                                <dt class="library-fact__label">活动图库</dt>
+                                <dd class="library-fact__value">
+                                    <a href="{{ $galleryUrl }}" class="library-fact__link library-fact__link--gallery">
+                                        <svg class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z"/>
+                                        </svg>
+                                        <span>{{ $gallery->name }}</span>
+                                        <svg class="h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"/>
+                                        </svg>
+                                    </a>
+                                    @if ($gallery->event_started_at)
+                                        <span class="library-fact__note">
+                                            {{ $gallery->event_started_at->format('Y-m-d') }}
+                                            @if ($gallery->event_ended_at) ~ {{ $gallery->event_ended_at->format('Y-m-d') }} @endif
+                                        </span>
                                     @endif
-                                </a>
-                            @endforeach
-                        </nav>
-                        @foreach($strip as $item)
-                            @if(abs($item['delta']) === 1)
-                                <a class="vs-step vs-glass" data-step="{{ $item['delta'] }}" href="{{ $item['url'] }}"
-                                   aria-label="{{ $item['delta'] < 0 ? '上一张' : '下一张' }}">{{ $item['delta'] < 0 ? '‹' : '›' }}</a>
-                            @endif
-                        @endforeach
-                    @endif
-                    <div class="library-stage__foot">
-                        <p class="library-stage__caption">
-                            @if ($hasAuthorizedPreview)
-                                <span>{{ $isVideo ? '视频预览帧' : '带水印压缩预览' }}</span>
-                                <span aria-hidden="true">/</span>
-                                <span>{{ $facts->format() }}@if ($resolution !== null) · {{ $resolution }}@endif</span>
-                            @elseif ($resource->has_thumb)
-                                <span>缩略图预览</span>
-                                <span aria-hidden="true">/</span>
-                                <span>{{ $facts->format() }}</span>
-                            @else
-                                <span>暂无预览</span>
-                            @endif
-                        </p>
-
-                        @if ($showLightbox)
-                            <button type="button" class="library-stage__zoom" data-lightbox-open hidden>
-                                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15"/></svg>
-                                查看大图
-                            </button>
+                                </dd>
+                            </div>
                         @endif
-                    </div>
+                    </dl>
 
                     {{-- 派生文件状态：只补充说明，不遮挡已有可用预览。 --}}
                     @if (in_array($resource->derivative_status, ['pending', 'processing'], true))
@@ -287,9 +196,7 @@
                             部分预览尚未生成。
                         </div>
                     @endif
-                </div>
 
-                <div class="library-detail__body">
                     @if ($resource->description)
                         <p class="library-detail__description">{{ $resource->description }}</p>
                     @endif
@@ -304,8 +211,7 @@
                         />
                     @endif
 
-                    {{-- 技术信息：次级层级，格式、分辨率、时长、帧率、大小与当前账号下载权限。 --}}
-                    <details class="library-detail__group">
+                    <details class="library-detail__group" open>
                         <summary class="library-detail__summary">
                             <span>技术信息</span>
                             <span class="library-detail__summary-meta">{{ $facts->format() }} · {{ $resource->humanSize() }}</span>
@@ -432,8 +338,104 @@
                             </form>
                         </div>
                     @endif
+                </aside>
+            </details>
+            <details class="viewer-download">
+                <summary class="viewer-icon" aria-label="下载" title="下载">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 1 1 1h14q1 0 1-1v-4"/></svg>
+                </summary>
+                <div class="viewer-menu viewer-glass">
+                    @auth
+                        @if ($canDownloadOriginal)
+                            <a href="{{ route('media.download.original', $resource) }}" class="intranet-download-link">
+                                {{ $isVideo ? '下载无水印原文件' : '下载无水印原图' }}
+                            </a>
+                        @endif
+                        @if ($canDownloadWatermarked && $resource->has_preview)
+                            <a href="{{ route('media.download.watermarked', $resource) }}" class="intranet-download-link">
+                                {{ $isVideo ? '下载带水印预览图' : '下载带水印压缩图' }}
+                            </a>
+                        @endif
+                        @if (! $canDownloadOriginal && ! $canDownloadWatermarked)
+                            <div class="library-note library-note--warning">
+                                @if (auth()->user()->isActive())
+                                    <span>当前账号无下载权限，请联系管理员。</span>
+                                @else
+                                    <span>账号尚未激活，请前往<a href="{{ route('dashboard') }}">账户面板</a>完成激活验证。</span>
+                                @endif
+                            </div>
+                        @endif
+                        @if (! $canDownloadOriginal && $canDownloadWatermarked && ! $resource->has_preview)
+                            <p class="library-note">{{ $isVideo ? '水印预览暂不可用' : '压缩图暂不可用' }}</p>
+                        @endif
+                    @else
+                        <a href="{{ route('login') }}">登录后下载</a>
+                    @endauth
                 </div>
+            </details>
+            <button type="button" class="viewer-icon" data-fullscreen hidden aria-label="全屏" title="全屏 (F)" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>
+                    <path d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5"/>
+                </svg>
+            </button>
+        </header>
+
+        <section id="viewer-stage" class="viewer-stage" aria-label="素材预览">
+            <div class="library-stage__frame">
+                @if ($hasAuthorizedPreview || $resource->has_thumb)
+                    <img src="{{ route($hasAuthorizedPreview ? 'media.preview' : 'media.thumb', $resource) }}"
+                         alt="{{ $resource->title }}" draggable="false" fetchpriority="high"
+                         class="{{ $hasAuthorizedPreview ? 'library-stage__image' : 'library-stage__thumb' }}"
+                         style="view-transition-name:vs-media-{{ $resource->id }}"
+                         @if ($hasAuthorizedPreview) data-library-preview-image @endif>
+                @else
+                    <div class="library-stage__placeholder">
+                        <svg class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"/></svg>
+                        @if (in_array($resource->type?->value, ['image', 'video'], true))
+                            <p>暂时没有可用预览。</p>
+                        @else
+                            <p>该类型素材暂无网页预览（.{{ $resource->original_ext }}）</p>
+                        @endif
+                    </div>
+                @endif
             </div>
+
+            @if (! $hasAuthorizedPreview && $resource->has_thumb)
+                <p class="viewer-message">
+                    @guest
+                        <a href="{{ route('login') }}">登录后可查看高清带水印预览。</a>
+                    @else
+                        {{ $canPreview ? '暂时没有可用高清预览，请稍后刷新。' : '当前账号无高清预览权限，请联系管理员。' }}
+                    @endguest
+                </p>
+            @elseif ($hasAuthorizedPreview && $isVideo)
+                <p class="viewer-message">视频预览帧 @if ($duration) · {{ $duration }} @endif</p>
+            @endif
+
+            @if (count($strip ?? []) > 1)
+                @foreach ($strip as $item)
+                    @if (abs($item['delta']) === 1)
+                        <a class="vs-step viewer-glass viewer-icon" data-step="{{ $item['delta'] }}" href="{{ $item['url'] }}"
+                           aria-label="{{ $item['delta'] < 0 ? '上一张' : '下一张' }}">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+                        </a>
+                    @endif
+                @endforeach
+                <nav class="vs-strip viewer-glass" aria-label="连续浏览">
+                    @foreach ($strip as $item)
+                        <a href="{{ $item['url'] }}" aria-label="{{ $item['title'] }}" title="{{ $item['title'] }}"
+                           data-delta="{{ $item['delta'] }}" @if (!$item['delta']) aria-current="page" @endif>
+                            @if ($item['thumb'])
+                                <img src="{{ $item['thumb'] }}" loading="{{ abs($item['delta']) <= 1 ? 'eager' : 'lazy' }}"
+                                     decoding="async" alt="">
+                            @else
+                                <span>{{ Str::limit($item['title'], 6) }}</span>
+                            @endif
+                        </a>
+                    @endforeach
+                </nav>
+            @endif
         </section>
 
         @if ($showLightbox)
@@ -454,107 +456,3 @@
         @endif
     </div>
 @endsection
-
-@push('scripts')
-<script type="module">
-import { probeIntranet } from '{{ Vite::asset('resources/js/intranet-probe.js') }}';
-
-(async () => {
-    const isCampus = await probeIntranet();
-    const param = isCampus ? 'is_campus=1' : 'is_campus=0';
-
-    document.querySelectorAll('.intranet-download-link').forEach((link) => {
-        const separator = link.href.includes('?') ? '&' : '?';
-        link.href += separator + param;
-    });
-})();
-</script>
-<script>
-(function () {
-    const dialog = document.getElementById('media-lightbox');
-
-    if (!dialog) return;
-
-    const trigger = document.querySelector('[data-lightbox-open]');
-    const image = document.querySelector('[data-library-preview-image]');
-    const canvas = dialog.querySelector('[data-lightbox-canvas]');
-
-    if (!trigger || !image || !canvas) return;
-
-    let parent = null;
-    let next = null;
-
-    const restoreImage = function () {
-        if (!parent) return;
-
-        if (next && next.parentNode === parent) {
-            parent.insertBefore(image, next);
-        } else {
-            parent.appendChild(image);
-        }
-
-        parent = null;
-        next = null;
-    };
-
-    const closeDialog = function () {
-        if (typeof dialog.close === 'function' && dialog.open) {
-            dialog.close();
-            return;
-        }
-
-        dialog.removeAttribute('open');
-        document.documentElement.classList.remove('library-lightbox-open');
-        restoreImage();
-
-        if (trigger) trigger.focus();
-    };
-
-    trigger.hidden = false;
-
-    trigger.addEventListener('click', function () {
-        if (dialog.open) return;
-
-        parent = image.parentNode;
-        next = image.nextSibling;
-        canvas.appendChild(image);
-
-        document.documentElement.classList.add('library-lightbox-open');
-
-        if (typeof dialog.showModal === 'function') {
-            dialog.showModal();
-        } else {
-            dialog.setAttribute('open', '');
-        }
-
-        const closeButton = dialog.querySelector('[data-lightbox-close]');
-
-        if (closeButton) closeButton.focus();
-    });
-
-    dialog.querySelectorAll('[data-lightbox-close]').forEach(function (button) {
-        button.addEventListener('click', closeDialog);
-    });
-
-    dialog.addEventListener('click', function (event) {
-        if (event.target === dialog || event.target === canvas) {
-            closeDialog();
-        }
-    });
-
-    dialog.addEventListener('close', function () {
-        document.documentElement.classList.remove('library-lightbox-open');
-        restoreImage();
-
-        if (trigger) trigger.focus();
-    });
-
-    document.addEventListener('keydown', function (event) {
-        if (event.key !== 'Escape' || !dialog.open) return;
-
-        event.preventDefault();
-        closeDialog();
-    });
-})();
-</script>
-@endpush

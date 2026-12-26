@@ -4,6 +4,7 @@
 @import './navigation.css';
 @import './cinema.css';
 @import './account.css';
+@import './viewer.css';
 
 @tailwind base;
 @tailwind components;
