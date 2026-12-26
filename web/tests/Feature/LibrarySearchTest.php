@@ -598,6 +598,24 @@ class LibrarySearchTest extends TestCase
             ->getJson('/api/management/v1/'.$path);
     }
 
+    public function test_login_returns_to_viewer_with_download_menu_and_filtered_list_context(): void
+    {
+        $photo = $this->resource();
+        $reader = User::factory()->create();
+        $list = '/media?view=photos&type=image';
+        $this->post(route('login'), [
+            'email' => $reader->email, 'password' => 'test-only-password',
+            'media_id' => $photo->id, 'return_to' => $list, 'intent' => 'download',
+        ])->assertRedirect(route('media.show', ['resource' => $photo, 'return_to' => $list]).'#download');
+    }
+
+    public function test_home_without_public_trailers_still_has_library_and_guide(): void
+    {
+        config(['showcase' => []]);
+        $this->get('/')->assertOk()->assertDontSee('<video', false)->assertSee('校园网激活')
+            ->assertSee(route('media.index', ['view' => 'photos']));
+    }
+
     public function test_cinema_uses_public_trailers_and_only_browsable_story_covers(): void
     {
         $gallery = $this->gallery(['name' => '可公开专题', 'tags' => ['摄影手记']]);

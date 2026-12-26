@@ -10,7 +10,7 @@
     // gallery) so detail -> edit -> update can return to the same results.
     $returnTo = \App\Support\LibraryNavigation::returnUrl(request()->getRequestUri());
     $resourceUrl = route('media.show', ['resource' => $resource, 'return_to' => $returnTo]);
-    $displayTitle = trim((string) $resource->title) ?: ($resource->original_name ?: '未命名作品');
+    $displayTitle = trim((string) $resource->title) !== '' ? $resource->title : ($resource->original_name ?: '未命名作品');
     $ratio = $resource->width > 0 && $resource->height > 0 ? $resource->width / $resource->height : 1.5;
     $titleId = 'resource-card-title-'.$resource->id;
 
@@ -79,8 +79,8 @@
 
         @if($isVideo || $resource->type->value !== 'image')
         <span class="library-media-label{{ $isVideo ? ' library-media-label--signal' : '' }}">
-            @if ($isVideo)<span class="library-media-label__dot" aria-hidden="true"></span>@endif
-            {{ $typeLabel }}
+
+            {{ $isVideo ? '视频静帧' : $typeLabel }}
         </span>
         @endif
 
@@ -109,36 +109,36 @@
             <div class="filter-sheet">
                 <strong>{{ $displayTitle }}</strong>
                 <p>供稿人 {{ $resource->uploader?->display_name ?? '未记录' }}</p>
-        @if ($publicCredit !== '' || $effectiveShotDate !== null)
-            <p class="library-resource-card__byline">
-                @if ($publicCredit !== '')
-                    <span class="library-resource-card__credit" title="署名：{{ $publicCredit }}">署名：{{ $publicCredit }}</span>
+                @if ($publicCredit !== '' || $effectiveShotDate !== null)
+                    <p class="library-resource-card__byline">
+                        @if ($publicCredit !== '')
+                            <span class="library-resource-card__credit" title="署名：{{ $publicCredit }}">署名：{{ $publicCredit }}</span>
+                        @endif
+                        @if ($publicCredit !== '' && $effectiveShotDate !== null)
+                            <span class="library-resource-card__separator" aria-hidden="true">·</span>
+                        @endif
+                        @if ($effectiveShotDate !== null)
+                            <time datetime="{{ $effectiveShotDate->format('Y-m-d') }}">{{ $effectiveShotDate->format('Y-m-d') }}</time>
+                        @endif
+                    </p>
                 @endif
-                @if ($publicCredit !== '' && $effectiveShotDate !== null)
-                    <span class="library-resource-card__separator" aria-hidden="true">·</span>
-                @endif
-                @if ($effectiveShotDate !== null)
-                    <time datetime="{{ $effectiveShotDate->format('Y-m-d') }}">{{ $effectiveShotDate->format('Y-m-d') }}</time>
-                @endif
-            </p>
-        @endif
 
-        @if ($cardFacts !== [])
-            <p class="library-resource-card__facts">
-                @foreach ($cardFacts as $fact)
-                    <span>{{ $fact }}</span>
-                @endforeach
-            </p>
-        @endif
+                @if ($cardFacts !== [])
+                    <p class="library-resource-card__facts">
+                        @foreach ($cardFacts as $fact)
+                            <span>{{ $fact }}</span>
+                        @endforeach
+                    </p>
+                @endif
 
-        <x-library.tag-chips
-            :tags="$resource->tagList()"
-            :route-name="$tagRouteName"
-            :route-params="$tagRouteParams"
-            :extra-query="$tagExtraQuery"
-            label="素材标签"
-            class="library-card-tags"
-        />
+                <x-library.tag-chips
+                    :tags="$resource->tagList()"
+                    :route-name="$tagRouteName"
+                    :route-params="$tagRouteParams"
+                    :extra-query="$tagExtraQuery"
+                    label="素材标签"
+                    class="library-card-tags"
+                />
             </div>
         </details>
     </div>

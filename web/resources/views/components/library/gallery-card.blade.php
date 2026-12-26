@@ -32,8 +32,8 @@
        class="library-gallery-card__media"
        aria-label="{{ $gallery->name }}，{{ (int) $gallery->media_resources_count }} 项素材">
         @if ($coverCount >= 4)
-            {{-- 至少 4 张可用缩略图时使用 2x2 拼图。 --}}
-            <div class="library-gallery-card__mosaic grid h-full w-full grid-cols-2 grid-rows-2 gap-px bg-ink-200">
+            {{-- 至少 4 张可用缩略图时使用 四图拼版。 --}}
+            <div class="library-gallery-card__mosaic">
                 @foreach ($coverItems->take(4) as $item)
                     <img src="{{ $item['thumbnail_url'] }}"
                          alt="{{ $item['title'] ?? $gallery->name }}"

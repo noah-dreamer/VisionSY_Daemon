@@ -45,6 +45,7 @@ export function initCinema() {
         films.forEach((video, i) => video.classList.toggle('live', i === current));
         status.textContent = '';
         title.textContent = v.dataset.title;
+        stage.querySelector('.film-caption').textContent = v.dataset.caption;
         if (!reduced.matches) title.animate([{opacity:0,transform:'translateX(10px)'},{opacity:1,transform:'none'}],{duration:320,easing:'ease-out'});
         progress();
         sync();

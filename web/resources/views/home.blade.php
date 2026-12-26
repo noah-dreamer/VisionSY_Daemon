@@ -8,9 +8,10 @@
                     class="{{ $loop->first ? 'live' : '' }}" aria-hidden="true"
                     @if($loop->first) poster="{{ asset('showcase/'.$film['poster']) }}" @endif
                     data-poster="{{ asset('showcase/'.$film['poster']) }}"
-                    data-title="{{ $film['title'] }}" src="{{ asset('showcase/'.$film['file']) }}"></video>
+                    data-caption="{{ $film['caption'] }}" data-title="{{ $film['title'] }}" src="{{ asset('showcase/'.$film['file']) }}"></video>
             @endforeach
             <div class="cinema-caption">
+                <p class="film-caption">{{ $films[0]['caption'] }}</p>
                 <h1>{{ $films[0]['title'] }}</h1>
                 <div class="film-controls">
                     <button data-play aria-label="播放"><x-symbol name="play"/></button>
@@ -43,7 +44,7 @@
                     @foreach($stories as $story)
                         <a href="{{ route('media.galleries.show', $story) }}">
                             <img src="{{ $story->cover_items[0]['thumbnail_url'] }}" loading="lazy" alt="">
-                            <span>{{ $story->name }} <x-symbol name="arrow"/></span>
+                            <span><b>{{ $story->name }}@if($story->event_started_at)<small>{{ $story->event_started_at->format('Y.m.d') }}</small>@endif</b> <x-symbol name="arrow"/></span>
                         </a>
                     @endforeach
                 </div>
@@ -59,8 +60,8 @@
                     @foreach($latest as $item)
                         <a href="{{ route('media.show', $item) }}">
                             <img src="{{ route('media.thumb', $item) }}" loading="lazy" alt="">
-                            <strong>{{ $item->title ?: $item->original_name }}</strong>
-                            <span>{{ $item->created_at?->format('Y.m.d') }}{{ $item->uploader ? ' · '.$item->uploader->display_name : '' }}</span>
+                            <strong>{{ trim((string) $item->title) !== '' ? $item->title : $item->original_name }}</strong>
+                            <span>{{ $item->created_at?->format('Y.m.d') }}{{ $item->credit ? ' · 摄影 '.$item->credit : ($item->uploader ? ' · 供稿 '.$item->uploader->display_name : '') }}</span>
                         </a>
                     @endforeach
                 </div>
@@ -71,7 +72,7 @@
                 <h2 id="guide-heading">关于 VisionSY</h2>
                 <p>湖北省武昌实验中学的校园影像库。按活动查找照片与视频，也可以将自己的作品交给学校归档。</p>
                 @guest
-                    <a class="contribute" href="{{ route('login') }}">登录投稿 <x-symbol name="arrow"/></a>
+                    <a class="contribute" href="{{ route('login') }}">登录查看投稿权限 <x-symbol name="arrow"/></a>
                 @else
                     @can('create', App\Models\MediaResource::class)
                         <a class="contribute" href="{{ route('media.create') }}">上传作品 <x-symbol name="arrow"/></a>

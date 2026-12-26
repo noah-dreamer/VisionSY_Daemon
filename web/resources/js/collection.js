@@ -6,7 +6,7 @@ function justify(grid) {
     try { compact = localStorage.getItem('vs:compact') === '1'; } catch {}
 
     function layout() {
-        const width = grid.clientWidth;
+        const width = grid.getBoundingClientRect().width;
         if (!width || width === last) return;
         last = width;
         grid.classList.toggle('compact', compact);
@@ -20,7 +20,7 @@ function justify(grid) {
             const available = width - gap * (row.length - 1);
             const height = Math.min(available / ratio, final ? ideal * 1.13 : ideal * 1.65);
             for (const item of row) {
-                item.style.width = (height * Number(item.dataset.ratio) - .02) + 'px';
+                item.style.width = (Math.floor(height * Number(item.dataset.ratio) * 64) / 64 - .03) + 'px';
                 item.style.setProperty('--height', height + 'px');
             }
             row = [];

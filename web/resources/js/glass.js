@@ -44,6 +44,15 @@ export function initGlass() {
                 for (let px = 0; px < w; px++) {
                     const x = px + 0.5 - hw;
                     const y = py + 0.5 - hh;
+                    // The straight middle of a long bar repeats one column.
+                    if (Math.abs(x) < hw - (r + 2) * aspect && px > 0) {
+                        const i = (py * w + px) * 4;
+                        data[i] = data[i-4];
+                        data[i+1] = data[i-3];
+                        data[i+2] = 128;
+                        data[i+3] = 255;
+                        continue;
+                    }
                     const d = sdf(x, y, hw, hh, r);
                     // 数值梯度 ≈ 边缘外法线方向
                     const gx = sdf(x + 1, y, hw, hh, r) - sdf(x - 1, y, hw, hh, r);
@@ -90,6 +99,11 @@ export function initGlass() {
         }).observe(bar);
     };
 
+    if (document.querySelector('.vs-viewer')) {
+        mount('.viewer-bar', 'top-lens', 9, 10);
+        mount('.vs-strip', 'dock-lens', 9, 10);
+        return;
+    }
     mount('.vs-top', 'top-lens', 9, 14, 1.25);
     mount('.vs-dock', 'dock-lens', 14, 22);
     mount('.vs-tabs .vs-drop', 'tab-lens', 7, 8);

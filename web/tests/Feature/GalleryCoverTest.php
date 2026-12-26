@@ -107,7 +107,7 @@ class GalleryCoverTest extends TestCase
         $this->assertNotSame($first->id, $card->cover_items[0]['id']);
     }
 
-    public function test_auto_cover_uses_four_newest_thumbnails_for_a_two_by_two_collage(): void
+    public function test_auto_cover_uses_four_newest_thumbnails_for_the_album_mosaic(): void
     {
         $gallery = $this->gallery();
         $this->resource($gallery, ['title' => '第 1 张', 'has_thumb' => true]);
@@ -126,7 +126,8 @@ class GalleryCoverTest extends TestCase
         );
 
         $response = $this->get(route('media.galleries.index'))->assertOk();
-        $response->assertSee('grid-cols-2 grid-rows-2', false);
+        $response->assertSee('library-gallery-card__mosaic', false);
+        $this->assertSame(4, substr_count($response->getContent(), 'class="library-gallery-card__image"'));
         foreach ($card->cover_items as $item) {
             $response->assertSee($item['thumbnail_url'], false);
         }

@@ -21,18 +21,24 @@ class HomeController extends Controller
             if ($stories->isEmpty()) {
                 $stories = $eligible->get();
             }
-            $latest = MediaResource::active()->notMissing()->where('has_thumb', true)
-                ->whereHas('gallery', fn ($query) => $query->visible())
-                ->with('uploader:id,display_name')->latest()->orderByDesc('id')->limit(4)->get();
-
             $covers->decorate($stories, fn (int $id) => route('media.thumb', $id));
             $stories = $stories->filter(fn ($gallery) => ! empty($gallery->cover_items[0]['thumbnail_url']))->values();
+            $latest = MediaResource::active()->notMissing()->where('has_thumb', true)
+                ->whereHas('gallery', fn ($query) => $query->visible())
+                ->whereNotIn('id', $stories->map(fn ($story) => $story->cover_items[0]['id']))
+                ->with('uploader:id,display_name')->latest()->orderByDesc('id')->limit(4)->get();
         }
 
         $films = collect(config('showcase', []))
             ->filter(fn ($item) => isset($item['file'], $item['title'], $item['poster'])
                 && is_file(public_path('showcase/'.$item['file'])))
-            ->values()->all();
+            ->map(function ($film) {
+                $film['caption'] = implode(' · ', array_filter([
+                    $film['event'] ?? null, $film['date'] ?? null, $film['credit'] ?? null,
+                ]));
+
+                return $film;
+            })->values()->all();
 
         return view('home', compact('stories', 'latest', 'films'));
     }

@@ -53,6 +53,7 @@ class MediaLibraryController extends Controller
             }])
             ->search($this->queryString($request, 'q'))
             ->tagged($this->queryString($request, 'tag'))
+            ->orderByRaw('media_resources_count > 0 DESC')
             ->ordered()
             ->paginate(24)
             ->withQueryString();
