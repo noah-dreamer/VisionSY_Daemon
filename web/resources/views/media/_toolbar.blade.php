@@ -53,7 +53,7 @@
         <div class="search-box" id="search-box">
             <input type="search" name="q" value="{{ $keyword }}" maxlength="200" data-library-search-input
                 aria-label="{{ $isGalleries ? '搜索图库' : '搜索素材' }}"
-                placeholder="{{ $isGalleries ? '搜索图库或标签' : '标题、署名、标签或日期' }}">
+                placeholder="{{ $isGalleries ? '搜索图库或标签' : '搜索标题、署名、标签' }}">
             <button type="submit" class="tool" aria-label="搜索"><x-symbol name="search"/></button>
             <kbd>/</kbd>
             <button type="button" class="tool search-close" aria-label="收起搜索"><x-symbol name="close"/></button>
@@ -92,6 +92,13 @@
         </details>
     </form>
     @if($showType)
+        <button class="tool pure-mode" type="button" data-pure aria-pressed="false" aria-label="纯图片模式" title="纯图片模式">
+            <svg class="vs-symbol" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 9V5a2 2 0 0 1 2-2h4m6 0h4a2 2 0 0 1 2 2v4m0 6v4a2 2 0 0 1-2 2h-4m-6 0H5a2 2 0 0 1-2-2v-4"/>
+                <path d="m7 15 3-4 3 3 2-2 2 3"/>
+            </svg>
+            <span>只看图</span>
+        </button>
         <button class="tool density" type="button" data-density aria-pressed="false" aria-label="紧凑网格" title="切换网格密度"><x-symbol name="grid"/></button>
     @endif
 </div>

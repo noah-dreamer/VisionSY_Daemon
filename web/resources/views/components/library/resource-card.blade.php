@@ -103,9 +103,19 @@
             </a>
         </h3>
 
-        <p class="vs-contributor">供稿人 <strong>{{ $resource->uploader?->display_name ?? '未记录' }}</strong></p>
         <details class="photo-meta" data-floating>
-            <summary aria-label="查看 {{ $displayTitle }} 的素材信息" title="素材信息"><x-symbol name="info"/></summary>
+            <summary aria-label="查看 {{ $displayTitle }} 的署名和供稿信息"
+                     title="{{ $publicCredit !== '' ? '署名：'.$publicCredit : '供稿人：'.($resource->uploader?->display_name ?? '未记录') }}">
+                <span class="vs-contributor">
+                    @if ($publicCredit !== '')
+                        {{ $publicCredit }}
+                    @elseif ($resource->uploader)
+                        供稿 {{ $resource->uploader->display_name }}
+                    @else
+                        查看信息
+                    @endif
+                </span>
+            </summary>
             <div class="filter-sheet">
                 <strong>{{ $displayTitle }}</strong>
                 <p>供稿人 {{ $resource->uploader?->display_name ?? '未记录' }}</p>

@@ -2,6 +2,18 @@
 function justify(grid) {
     const cards = [...grid.children];
     const density = document.querySelector('[data-density]');
+    const pure = document.querySelector('[data-pure]');
+    function setPure(on) {
+        grid.classList.toggle('pure', on);
+        pure.setAttribute('aria-pressed', String(on));
+        pure.title = on ? '显示素材信息' : '纯图片模式';
+    }
+    try { setPure(localStorage.getItem('vs:pure') === '1'); } catch {}
+    pure.addEventListener('click', () => {
+        const enabled = !grid.classList.contains('pure');
+        setPure(enabled);
+        try { localStorage.setItem('vs:pure', enabled ? '1' : '0'); } catch {}
+    });
     let compact = false, last = 0;
     try { compact = localStorage.getItem('vs:compact') === '1'; } catch {}
 

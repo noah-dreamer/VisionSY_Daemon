@@ -76,10 +76,7 @@
                     <time datetime="{{ $gallery->event_ended_at->format('Y-m-d') }}">{{ $gallery->event_ended_at->format('Y-m-d') }}</time>
                 @endif
             @endif
-            @if ($gallery->storageSource)
-                @if ($gallery->event_started_at)<span aria-hidden="true">·</span>@endif
-                <span class="library-gallery-card__source">{{ $gallery->storageSource->name }}</span>
-            @endif
+
         </div>
 
         <h3 id="{{ $titleId }}" class="min-w-0">
