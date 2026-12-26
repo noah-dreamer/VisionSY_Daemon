@@ -3,6 +3,7 @@
 @import './system.css';
 @import './navigation.css';
 @import './cinema.css';
+@import './account.css';
 
 @tailwind base;
 @tailwind components;
