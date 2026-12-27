@@ -399,3 +399,12 @@ body:has(.vs-viewer) #main { padding: 0; }
     }
     .vs-viewer .vs-strip a{width:46px;flex-basis:44px}
 }
+.viewer-message [data-preview-size] {
+    padding-inline:12px;
+    margin-right:8px;
+    min-height:44px;
+    font-variant-numeric:tabular-nums;
+    color:#fff;
+    text-underline-offset:4px;
+}
+.viewer-message [data-preview-size]:is(:hover,:focus-visible,[aria-pressed=true]){text-decoration:underline}

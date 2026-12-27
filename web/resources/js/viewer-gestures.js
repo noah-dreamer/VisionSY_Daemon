@@ -7,6 +7,12 @@ export function initViewerGestures(viewer, step) {
     const image = frame.querySelector('img');
     const surfaces = viewer.querySelectorAll('.library-stage__frame, [data-lightbox-canvas]');
     const pointers = new Map();
+    const size = viewer.querySelector('[data-preview-size]');
+    let nativeSize = false;
+    size?.addEventListener('click', () => {
+        nativeSize = !nativeSize;
+        reset();
+    });
     let scale = 1, x = 0, y = 0;
     let start, lastTap;
     let lastTouch = -Infinity;
@@ -35,7 +41,15 @@ export function initViewerGestures(viewer, step) {
         const width = surface.clientHeight * image.naturalWidth / image.naturalHeight;
         // Percentage sizing follows an interruptible side-panel resize without
         // forcing a layout read after each frame of the transition.
-        image.style.width = `min(100%, ${width}px)`;
+        if (size) {
+            const upscale = Math.min(width, surface.clientWidth) > image.naturalWidth + 1;
+            size.hidden = !upscale;
+            size.textContent = nativeSize ? '适合窗口' : '缩略图 1:1';
+            size.title = nativeSize ? '按窗口大小展示' : '按缩略图实际像素查看';
+            size.setAttribute('aria-pressed', String(nativeSize));
+        }
+        const limit = nativeSize ? Math.min(image.naturalWidth, width) : width;
+        image.style.width = `min(100%, ${limit}px)`;
         draw();
     }
 

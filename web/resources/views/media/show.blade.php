@@ -89,6 +89,8 @@
 
         @if (! $hasAuthorizedPreview && $resource->has_thumb)
             <p class="viewer-message">
+                <button type="button" data-preview-size hidden aria-pressed="false"
+                        title="按缩略图实际像素查看">缩略图 1:1</button>
                 @guest
                     <a href="{{ route('login', $loginContext) }}">登录查看高清带水印预览</a>
                 @else
