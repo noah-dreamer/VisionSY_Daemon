@@ -6,19 +6,6 @@
 @push('head')
     <meta name="intranet-probe-url" content="{{ config('visionsy.intranet_probe_url') }}">
     <link rel="expect" blocking="render" href="#viewer-ready">
-    <script>
-        // pagereveal can run before deferred application modules. Use the server's
-        // strip order so filtered galleries and reverse history travel match.
-        window.addEventListener('pagereveal', ({ viewTransition }) => {
-            const from = window.navigation?.activation?.from?.url || document.referrer;
-            if (!viewTransition?.types || !from) return;
-            const path = new URL(from).pathname;
-            const source = Array.from(document.querySelectorAll('.vs-strip [data-delta]'))
-                .find(link => link.pathname === path);
-            const delta = Number(source?.dataset.delta);
-            if (delta) viewTransition.types.add(delta < 0 ? 'viewer-next' : 'viewer-previous');
-        });
-    </script>
 @endpush
 
 @section('content')

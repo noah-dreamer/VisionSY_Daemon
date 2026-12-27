@@ -312,10 +312,18 @@ function scheduleRestore(position) {
 
     removeInteractionListeners = stopWhenUserTakesOver(stop);
 
-    // First pass after the current layout frame; focus is restored exactly once.
-    window.requestAnimationFrame(() => {
-        window.requestAnimationFrame(() => apply(true));
-    });
+    // Widths were set by initCollection. Scroll before the incoming transition
+    // snapshots this page, then restore focus without moving the viewport.
+    apply(false);
+    const cover = findCard(position.resourceId)?.querySelector('img');
+    if (cover) {
+        cover.loading = 'eager';
+        cover.fetchPriority = 'high';
+        cover.classList.remove('loading');
+    }
+    const transition = document.activeViewTransition;
+    if (transition) transition.finished.then(() => apply(true), () => apply(true));
+    else window.requestAnimationFrame(() => apply(true));
 
     window.addEventListener('load', onLoad, { once: true });
     window.addEventListener('resize', onResize, { passive: true });

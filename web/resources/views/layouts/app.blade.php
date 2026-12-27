@@ -8,6 +8,29 @@
     <link rel="icon" href="{{ asset('images/brand/favicon.ico') }}?v=1" sizes="any">
     <title>@yield('title', 'VisionSY · 校园媒体资产管理系统')</title>
     @stack('head')
+    @if (request()->routeIs('media.index', 'media.galleries.*'))
+        <link rel="expect" blocking="render" href="#collection-ready">
+        <script>
+            // Keep exactly one image in the shared transition; all other
+            // thumbnails are ordinary parts of the list snapshot.
+            function markSharedPhoto(event) {
+                const transition = event.viewTransition;
+                if (!transition) return;
+                transition.ready.catch(() => {});
+                const url = event.activation?.entry?.url || window.navigation?.activation?.from?.url;
+                const id = url && new URL(url).pathname.match(/\/media\/(\d+)$/)?.[1];
+                if (!id) return;
+                const image = document.querySelector('[data-media-library-resource-id="' + id + '"] [data-media-library-card-link=cover]');
+                if (!image) return;
+                if (event.type === 'pagereveal') transition.types?.add('photo-return');
+                image.style.viewTransitionName = 'vs-media-' + id;
+                const reset = () => image.style.removeProperty('view-transition-name');
+                transition.finished.then(reset, reset);
+            }
+            addEventListener('pageswap', markSharedPhoto);
+            addEventListener('pagereveal', markSharedPhoto);
+        </script>
+    @endif
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="flex min-h-screen flex-col {{ request()->routeIs('home','media.show') ? 'vs-dark' : 'vs-member' }}">
@@ -32,6 +55,9 @@
     @include('partials.navigation')
     <main id="main" class="flex flex-1 flex-col {{ request()->routeIs('home') ? '' : 'pt-16' }}">
         @yield('content')
+        @if (request()->routeIs('media.index', 'media.galleries.*'))
+            <span id="collection-ready" hidden></span>
+        @endif
     </main>
     @hasSection('no-footer')
     @else

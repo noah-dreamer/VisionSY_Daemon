@@ -1,3 +1,4 @@
+import { bindSlides } from './slides';
 import { probeIntranet } from './intranet-probe';
 import { initViewerGestures } from './viewer-gestures';
 
@@ -190,18 +191,16 @@ export function initViewer() {
         if (!downloads.contains(e.target)) downloads.open = false;
     });
 
-    function step(delta) {
-        viewer.querySelector(`[data-step="${delta}"]`)?.click();
-    }
-    const gestures = initViewerGestures(viewer, step);
     const lifecycle = new AbortController();
+    const step = bindSlides(viewer, lifecycle, initViewer);
+    const gestures = initViewerGestures(viewer, step);
     const {signal} = lifecycle;
     signal.addEventListener('abort', gestures.destroy);
     initStrip(viewer, signal);
     initControls(viewer, signal);
     initFullscreen(viewer, signal);
     initDownloads(viewer, signal);
-    initFullscreenSlides(viewer, lifecycle);
+
     initLightbox(viewer, gestures);
 
     document.addEventListener('keydown', e => {
@@ -224,57 +223,4 @@ export function initViewer() {
         else return;
         e.preventDefault();
     }, {signal});
-}
-
-// A document navigation exits native fullscreen. Only in that mode, replace the
-// authorized viewer fragment and leave all access decisions to the detail route.
-function initFullscreenSlides(viewer, lifecycle) {
-    let pending;
-    function stop() {
-        pending?.abort();
-        viewer.removeAttribute('aria-busy');
-    }
-    document.addEventListener('fullscreenchange', stop, {signal: lifecycle.signal});
-    window.addEventListener('pagehide', stop, {signal: lifecycle.signal});
-    viewer.addEventListener('click', async event => {
-        const link = event.target.closest('[data-step], [data-delta]');
-        if (link?.hasAttribute('aria-current')) stop();
-        if (!document.fullscreenElement || !link || event.defaultPrevented || event.button ||
-            event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.origin !== location.origin) return;
-        event.preventDefault();
-        pending?.abort();
-        const controller = pending = new AbortController();
-        const {signal} = controller;
-        viewer.setAttribute('aria-busy', 'true');
-        try {
-            const result = await fetch(link.href, {signal, mode:'same-origin', cache:'no-store'});
-            if (result.redirected || !result.ok) throw Error('Navigation required');
-            const page = new DOMParser().parseFromString(await result.text(), 'text/html');
-            const fragment = page.querySelector('.vs-viewer');
-            if (!fragment) throw Error('Missing viewer');
-            if (signal.aborted) return;
-            // Images in a DOMParser document are inert. Decode the authorized
-            // preview in the live document before starting the slide.
-            const next = document.importNode(fragment, true);
-            const image = next.querySelector('.library-stage__frame img');
-            if (image) await Promise.race([image.decode().catch(() => {}), new Promise(r => setTimeout(r, 500))]);
-            if (signal.aborted || !viewer.isConnected) return;
-            const keepPanel = viewer.querySelector('.viewer-info').open;
-            const change = () => {
-                if (signal.aborted) return;
-                history.replaceState(history.state, '', link.href);
-                document.title = page.title;
-                lifecycle.abort();
-                viewer.replaceWith(next);
-                next.querySelector('.viewer-info').open = keepPanel;
-                initViewer();
-            };
-            if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                const transition = document.startViewTransition(change);
-                transition.types?.add(Number(link.dataset.step || link.dataset.delta) > 0 ? 'viewer-next' : 'viewer-previous');
-            } else change();
-        } catch {
-            if (!signal.aborted) location.assign(link.href);
-        }
-    });
 }

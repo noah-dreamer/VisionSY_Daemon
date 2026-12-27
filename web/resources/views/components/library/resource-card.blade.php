@@ -65,7 +65,7 @@
        aria-label="{{ $displayTitle }}">
         @if ($resource->has_thumb)
             <img src="{{ route('media.thumb', $resource) }}"
-                 alt="" style="view-transition-name:vs-media-{{ $resource->id }}"
+                 alt=""
                  loading="lazy"
                  decoding="async"
                  class="library-resource-card__image">
