@@ -104,7 +104,8 @@ export function initGlass() {
         mount('.vs-strip', 'dock-lens', 9, 10);
         return;
     }
-    mount('.vs-top', 'top-lens', 9, 14, 1.25);
+    mount('.vs-tabs', 'top-lens', 10, 14);
+    mount('.vs-account', 'account-lens', 10, 13);
     mount('.vs-dock', 'dock-lens', 14, 22);
     mount('.vs-tabs .vs-drop', 'tab-lens', 7, 8);
     mount('.vs-dock .vs-drop', 'drop-lens', 9, 10);

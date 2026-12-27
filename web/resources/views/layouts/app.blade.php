@@ -14,7 +14,7 @@
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[80] focus:rounded focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:shadow-lift">跳转到主要内容</a>
     <svg class="fixed h-0 w-0" aria-hidden="true" focusable="false">
         <defs>
-        @foreach(['top-lens', 'dock-lens', 'tab-lens', 'drop-lens'] as $lens)
+        @foreach(['top-lens', 'account-lens', 'dock-lens', 'tab-lens', 'drop-lens'] as $lens)
             <filter id="{{ $lens }}" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
                 <feImage id="{{ $lens }}-map" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="map"/>
                 <feDisplacementMap id="{{ $lens }}-dr" in="SourceGraphic" in2="map" scale="0" xChannelSelector="R" yChannelSelector="G" result="dispR"/>

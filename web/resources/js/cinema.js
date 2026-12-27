@@ -1,7 +1,24 @@
 export function initCinema() {
+    const guide = document.querySelector(".guide-list");
+    if (guide) {
+        const open = () => guide.showModal();
+        document.querySelector("[data-guide-open]").addEventListener("click", open);
+        guide.addEventListener("click", e => {
+            const box = guide.getBoundingClientRect();
+            if (e.target === guide && (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom)) guide.close();
+        });
+        if (location.hash === "#help") {
+            history.replaceState(null, "", "#guide");
+            document.getElementById("guide").scrollIntoView();
+            open();
+        }
+    }
     const stage = document.querySelector('.cinema');
     if (!stage) return;
     const films = [...stage.querySelectorAll('video')];
+    const mark = document.querySelector(".brand-flight");
+    const reflection = i => mark?.classList.toggle("no-reflection", films[i].dataset.reflect !== "1");
+    reflection(0);
     const tracks = [...stage.querySelectorAll('.film-track')];
     const toggle = stage.querySelector('[data-play]');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -40,6 +57,7 @@ export function initCinema() {
         films[current].pause();
         current = (index + films.length) % films.length;
         const v = films[current];
+        reflection(current);
         v.poster = v.dataset.poster;
         v.currentTime = 0;
         films.forEach((video, i) => video.classList.toggle('live', i === current));

@@ -1,4 +1,5 @@
 @php
+    $hero = request()->routeIs('home') && !empty($films);
     $library = request()->routeIs('media.*');
     $active = request()->routeIs('home') ? 0 : ($library ? 1 : 3);
     $destinations = [
@@ -8,11 +9,18 @@
         [route(auth()->check() ? 'dashboard' : 'login'), '我的', 'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0'],
     ];
 @endphp
-<header class="vs-top" data-active="{{ $active }}">
-    <a class="vs-brand" href="{{ route('home') }}">
-        <img src="{{ asset('images/brand/logo.png') }}" alt="">VisionSY
-        <img src="{{ asset('images/brand/ssyzx.png') }}" alt="湖北省武昌实验中学">
+<header class="vs-top{{ $hero ? ' over-film' : '' }}" data-active="{{ $active }}">
+    <a class="vs-brand" aria-label="VisionSY 首页" href="{{ route('home') }}">
+        <img src="{{ asset('images/brand/logo.png') }}" alt="">
+        <span class="nav-word"><x-wordmark/></span>
+        <img class="nav-school" src="{{ asset('images/brand/ssyzx.png') }}" alt="湖北省武昌实验中学">
     </a>
+    @if($hero)
+        <div class="brand-flight" aria-hidden="true">
+            <div class="brand-print"><x-wordmark/></div>
+            <div class="brand-echo"><x-wordmark/></div>
+        </div>
+    @endif
     <nav aria-label="主导航" class="vs-tabs">
         <i aria-hidden="true" class="vs-drop"></i>
         @foreach(array_slice($destinations, 0, 3) as $i => [$url, $label])
@@ -28,7 +36,7 @@
         @endauth
     </div>
 </header>
-<nav class="vs-dock" aria-label="移动端导航">
+<nav class="vs-dock{{ $hero ? ' over-film' : '' }}" aria-label="移动端导航">
     <i aria-hidden="true" class="vs-drop"></i>
     @foreach($destinations as $i => [$url, $label, $path])
         <a href="{{ $url }}" @if($active === $i) aria-current="page" @endif>

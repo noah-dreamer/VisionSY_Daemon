@@ -1,11 +1,19 @@
+import { brandMotion } from './brand';
+
 // Each bar owns one refracting lens. Animate its centre, not the links' layout.
 export function initNavigation() {
     const top = document.querySelector('.vs-top');
     if (!top) return;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
     const guide = document.querySelector('#guide');
+    const film = document.querySelector('.cinema');
     const page = Number(top.dataset.active);
-    const section = () => guide && (location.hash === '#guide' || guide.getBoundingClientRect().top < innerHeight * .55 || (scrollY > 0 && Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight - 2)) ? 2 : page;
+    function section() {
+        if (!guide) return page;
+        if (guide.getBoundingClientRect().top < innerHeight * .55 ||
+            (scrollY > 0 && Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight - 2)) return 2;
+        return film && film.getBoundingClientRect().bottom < innerHeight * .45 ? 1 : 0;
+    }
     let active = section();
     let origin = active;
     const key = 'vs:nav-transition';
@@ -126,26 +134,24 @@ export function initNavigation() {
     function select(i) { active = i; movers.forEach(move => move(i)); }
     select(active);
     addEventListener('pageshow', e => { if (e.persisted) select(section()); });
-    if (guide) {
-        const update = () => {
-            const i = guide.getBoundingClientRect().top < innerHeight * .55 || (scrollY > 0 && Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight - 2) ? 2 : 0;
-            if (active !== i) select(i);
-        };
-        let timer;
-        addEventListener('scroll', () => { clearTimeout(timer); timer = setTimeout(update, 130); }, {passive:true});
-    }
-    // Adapt glass only at a surface boundary, without sampling the video pixels.
-    const film = document.querySelector('.cinema');
+    const dock = document.querySelector('.vs-dock');
+    const updateBrand = brandMotion(top, film, reduce);
     let frame = 0;
     function tone() {
         frame = 0;
         const edge = film?.getBoundingClientRect().bottom ?? 0;
-        top.classList.toggle('over-film', edge > top.offsetTop + top.offsetHeight / 2);
+        const selected = section();
+        const topEdge = top.offsetTop + top.offsetHeight / 2;
+        const dockEdge = dock.getBoundingClientRect().top + dock.offsetHeight / 2;
+        top.classList.toggle('over-film', edge > topEdge);
         top.classList.toggle('scrolled', scrollY > 12);
-        document.querySelector('.vs-dock').classList.toggle('over-film', edge > innerHeight - 46);
+        dock.classList.toggle('over-film', edge > dockEdge);
+        if (selected !== active) select(selected);
+        updateBrand();
     }
     function schedule() { if (!frame) frame = requestAnimationFrame(tone); }
     addEventListener('scroll', schedule, { passive:true });
     addEventListener('resize', schedule);
+    addEventListener('pageshow', schedule);
     tone();
 }
