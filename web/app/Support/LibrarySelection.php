@@ -20,6 +20,14 @@ final class LibrarySelection
 
         return MediaResource::query()
             ->when($gallery, fn ($q) => $q->where('gallery_id', $gallery))
+            ->when(($filters['mine'] ?? null) === '1', function ($query) use ($user) {
+                if (! $user?->isActive() || ! $user->can('viewAny', MediaResource::class)) {
+                    return $query->whereRaw('1 = 0');
+                }
+
+                return $query->where('uploaded_by', $user->id)
+                    ->where(fn ($q) => $q->whereNull('gallery_id')->orWhereHas('gallery', fn ($g) => $g->visible()));
+            })
             ->notMissing()
             ->when($archived, fn ($q) => $q->archived()->manageableBy($user), fn ($q) => $q->active())
             ->search($string('q'), $gallery === null)

@@ -1,0 +1,72 @@
+.member-page:is(.account-overview,.preferences){
+    max-width:1080px;
+    padding-block:clamp(32px,3vw,56px) 48px;
+}
+.profile-heading,.portfolio header,.profile-quota,.profile-records summary,.portfolio-grid article>div{
+    display:flex;align-items:center;justify-content:space-between;gap:12px
+}
+.profile-heading{margin-bottom:26px}
+.profile-heading h1,.preferences h1{font-weight:630;font-size:clamp(24px,2vw,32px);line-height:1.32;letter-spacing:-.035em}
+.profile-heading button.account-link{color:var(--secondary);font-size:14px}
+.account-id{justify-content:start;gap:20px}
+.account-id h2.account-title{font-size:clamp(21px,1.75vw,28px)}
+.identity-role{font-size:14px;margin-top:5px}
+.account-id .account-note{font-size:14px;margin-top:2px}
+.account-id .identity-actions,.management-links{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.account-id .identity-actions{margin-left:auto;flex-shrink:0}
+.identity-actions .account-button{margin:0;padding:10px 16px;font-size:14px}
+.account-link .vs-symbol,.identity-actions .vs-symbol{width:17px}
+.portfolio{margin:36px 0 14px;border-top:1px solid var(--account-rule);padding:15px 0}
+.portfolio-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px}
+.portfolio-grid img,.waiting-image{display:grid;place-items:center;aspect-ratio:3/2;object-fit:contain;width:100%;background:#eeedeb}
+.portfolio-grid strong{display:block;font-size:15px;font-weight:560;margin-top:9px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.portfolio-grid article>div{font-size:13px;color:var(--account-muted)}
+.portfolio-grid article>div a{display:inline-flex;align-items:center;min-height:36px;min-width:44px;justify-content:end}
+.portfolio-grid a:hover,.portfolio-grid a:hover strong{text-decoration:underline}
+.management-links{gap:0 24px;margin-top:10px}
+.profile-records>*{border-top:1px solid var(--account-rule)}
+.profile-records summary::-webkit-details-marker{display:none}
+.profile-records summary,.profile-quota{min-height:66px;font-size:17px;font-weight:560}
+.profile-records summary::after{content:'+';font-size:22px;font-weight:400}
+.profile-records details[open] summary::after{content:'−'}
+.profile-records summary span{margin-left:auto;font-size:14px;font-weight:420;color:var(--secondary)}
+.profile-records .account-facts{margin:0 0 22px;max-width:490px}
+.profile-quota h2{font-size:17px;font-weight:560}
+.profile-quota p{font-size:15px;font-weight:450}
+.profile-quota progress{display:block;accent-color:var(--ink);height:5px;margin-top:5px}
+.permission-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7%;margin-bottom:12px}
+.member-page.preferences{max-width:760px}
+.preferences h1{margin:20px 0 18px}
+.preferences>nav{display:flex;gap:32px;border-bottom:1px solid var(--account-rule);margin-bottom:28px}
+.preferences>nav a{line-height:48px;font-size:15px;color:var(--secondary)}
+.preferences>nav [aria-current]{box-shadow:inset 0 -2px var(--ink);font-weight:600;color:var(--ink)}
+.preferences .account-password,.preferences .account-profile>form.account-stack{max-width:100%;gap:24px}
+.preferences .locked-mail span{color:var(--secondary);font-size:14px}
+.preferences .locked-mail p{margin-top:5px}
+.preferences .account-portrait{justify-content:start;min-width:0}
+.preferences .account-portrait>div:last-child{flex:1}
+.preferences .account-portrait .account-actions{gap:12px}
+.preferences .account-profile-name{font-size:16px}
+.preferences .account-actions button{min-height:44px}
+@media(min-width:761px){
+    .preferences .account-stack>div{display:grid;grid-template-columns:150px minmax(0,1fr);align-items:center}
+    .preferences .account-stack>div>*{grid-column:2}
+    .preferences .account-stack>div>:first-child:not(button){grid-area:1/1;align-self:center;margin:0}
+    .preferences .account-stack>.account-actions{display:flex;padding-left:150px}
+    .preferences .locked-mail p{margin:0}
+    .preferences .account-portrait{gap:64px}
+}
+@media(max-width:760px){
+    .member-page:is(.account-overview,.preferences){padding-top:calc(16px + env(safe-area-inset-top))}
+    .portfolio-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px}
+    .account-id{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px}
+    .account-id .identity-actions{grid-column:1/-1;margin:8px 0 0}
+    .identity-actions .account-button{flex:1}
+    .portfolio{margin-top:24px}
+    .profile-heading{margin-bottom:18px}
+    .permission-columns{display:block}
+    .profile-quota{flex-wrap:wrap}
+    .preferences h1{margin:12px 0}
+    .preferences .account-actions button[type=submit]{width:auto}
+    .preferences .account-avatar{width:62px;height:62px}
+}

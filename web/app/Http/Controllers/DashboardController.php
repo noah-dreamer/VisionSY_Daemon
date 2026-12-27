@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\UserStatus;
+use App\Support\LibrarySelection;
 use App\Services\AccountActivationService;
 use App\Services\IntranetProofService;
 use Illuminate\Http\RedirectResponse;
@@ -26,6 +27,8 @@ class DashboardController extends Controller
 
         return view('dashboard', [
             'user' => $user,
+            'submissions' => LibrarySelection::query(['mine' => '1'], $user)
+                ->limit(4)->get(['id', 'title', 'original_name', 'has_thumb', 'uploaded_by', 'created_at']),
             'intranetProbeUrl' => config('visionsy.intranet_probe_url'),
             'intranetChallenge' => $user->status === UserStatus::PendingActivation
                 ? $intranetProof->challenge($request)

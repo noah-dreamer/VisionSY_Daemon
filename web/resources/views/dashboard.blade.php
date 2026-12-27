@@ -71,6 +71,10 @@
 
 @section('content')
 <div class="member-page account-overview">
+    <div class="profile-heading">
+        <h1>个人中心</h1>
+        <form method="POST" action="{{ route('logout') }}">@csrf<button class="account-link">退出登录</button></form>
+    </div>
     <header class="account-id">
         @if ($user->avatar_path)
             <img src="{{ Storage::disk('public')->url($user->avatar_path) }}" alt="" class="account-avatar">
@@ -78,11 +82,16 @@
             <span class="account-avatar" aria-hidden="true">{{ mb_substr($user->display_name, 0, 1) }}</span>
         @endif
         <div>
-            <h1 class="account-title">{{ $user->display_name }}</h1>
+            <h2 class="account-title">{{ $user->display_name }}</h2>
+            <p class="identity-role">{{ $user->role->label() }} · {{ $groupName }} · {{ $statusLabel }}</p>
             <p class="account-note">{{ $user->email }}</p>
         </div>
-        <a class="account-button account-outline" href="{{ route('settings.index') }}">账号设置</a>
-        <form method="POST" action="{{ route('logout') }}">@csrf<button class="account-link">退出登录</button></form>
+        <div class="identity-actions">
+            @can('create', App\Models\MediaResource::class)
+                <a class="account-button" href="{{ route('media.create') }}"><x-symbol name="plus"/> 上传作品</a>
+            @endcan
+            <a class="account-button account-outline" href="{{ route('settings.index') }}">账号设置</a>
+        </div>
     </header>
 
     @if ($statusValue !== 'active')
@@ -110,57 +119,106 @@
         </section>
     @endif
 
-    <div class="account-columns">
-        <section aria-labelledby="account-title">
-            <h2 id="account-title">账号信息</h2>
-            <dl class="account-facts">
-                <div><dt>账号状态</dt><dd>{{ $statusLabel }}</dd></div>
-                <div><dt>角色</dt><dd>{{ $user->role->label() }}</dd></div>
-                <div><dt>所属组别</dt><dd>{{ $groupName }}</dd></div>
-                <div><dt>上次登录</dt><dd>{{ $user->last_login_at?->format('Y-m-d H:i') ?? '—' }}</dd></div>
-                <div><dt>激活时间</dt><dd>{{ $user->activated_at?->format('Y-m-d H:i') ?? '—' }}</dd></div>
-            </dl>
-        </section>
-
-        @if ($statusValue === 'active')
-            <section aria-labelledby="permissions-title">
-                <h2 id="permissions-title">账号权限</h2>
-                <dl class="account-facts">
-                    @foreach ($abilities as [$label, $note])
-                        <div><dt>{{ $label }}</dt><dd>{{ $note }}</dd></div>
+    @if($user->isActive())
+        <section class="portfolio" aria-labelledby="portfolio-title">
+            <header>
+                <h2 id="portfolio-title">{{ $submissions->isNotEmpty() || $user->can('create', App\Models\MediaResource::class) ? '我的投稿' : '素材访问' }}</h2>
+                @if($submissions->isNotEmpty())
+                    <a class="account-link" href="{{ route('media.index', ['view'=>'photos','mine'=>1]) }}">查看全部 <x-symbol name="arrow"/></a>
+                @endif
+            </header>
+            @if($submissions->isNotEmpty())
+                @php
+                    $listing = route('media.index', ['view'=>'photos', 'mine'=>1], false);
+                @endphp
+                <div class="portfolio-grid">
+                    @foreach($submissions as $piece)
+                        <article>
+                            <a href="{{ route('media.show', ['resource'=>$piece, 'return_to'=>$listing]) }}">
+                                @if($piece->has_thumb)
+                                    <img src="{{ route('media.thumb', $piece) }}" alt="" loading="lazy">
+                                @else
+                                    <span class="waiting-image">暂无预览</span>
+                                @endif
+                                <strong>{{ trim((string)$piece->title) !== '' ? $piece->title : $piece->original_name }}</strong>
+                            </a>
+                            <div>
+                                <time>{{ $piece->created_at?->format('Y.m.d') }}</time>
+                                @can('update', $piece)
+                                    <a href="{{ route('media.edit', ['resource'=>$piece, 'return_to'=>$listing]) }}" aria-label="编辑 {{ $piece->title }}">编辑</a>
+                                @endcan
+                            </div>
+                        </article>
                     @endforeach
-                </dl>
-                @cannot('create', App\Models\MediaResource::class)
-                    <p class="account-note">当前账号未开通投稿。如需投稿，请联系学校宣传部或素材库管理员。</p>
-                @endcannot
-                @if (empty($abilities))
-                    <p class="account-note">所在用户组尚未开通媒体操作权限。</p>
+                </div>
+            @else
+                <p class="account-note">
+                    @can('create', App\Models\MediaResource::class)
+                        这里会显示你已入库且可见的投稿。
+                    @else
+                        {{ $user->can('viewAny', App\Models\MediaResource::class) ? '可浏览素材库。' : '当前未开通素材浏览权限。' }}如需投稿，请联系校内素材库管理员。
+                    @endcan
+                </p>
+            @endif
+            @can('viewArchived', App\Models\MediaResource::class)
+                <div class="management-links">
+                    @can('viewAny', App\Models\MediaResource::class)
+                        <a class="account-link" href="{{ route('media.index', ['view'=>'photos','status'=>'archived']) }}">管理归档素材 <x-symbol name="arrow"/></a>
+                    @endcan
+                    @if($isAdmin && config('management.dashboard_url'))
+                        <a class="account-link" href="{{ config('management.dashboard_url') }}">管理控制台 <x-symbol name="arrow"/></a>
+                    @elseif($isAdmin && config('management.legacy_admin_enabled'))
+                        <a class="account-link" href="{{ route('admin.dashboard') }}">站点管理</a>
+                    @endif
+                </div>
+            @endcan
+        </section>
+    @endif
+    <div class="profile-records">
+        @if($user->isActive())
+            <section class="profile-quota">
+                <h2>下载额度</h2>
+                @if($downloadUnlimited)
+                    <p>每日不限次数</p>
                 @else
-                    <p class="account-note">{{ $permissionSource }} · 仅能编辑自己供稿的素材信息</p>
+                    <div>
+                        <p>今日剩余 <strong>{{ $downloadRemaining }}</strong> / {{ $downloadLimit }} 次</p>
+                        <progress aria-label="今日已用下载额度" value="{{ $downloadPercent }}" max="100"></progress>
+                    </div>
                 @endif
             </section>
-            <section @class(['account-connection-wide' => $isAdmin]) aria-labelledby="connection-title">
-                <details class="connection-details">
-                    <summary id="connection-title">连接信息 <span id="network-status" role="status">检测中…</span></summary>
-                    <dl class="account-facts">
+        @endif
+        <details @if(!$submissions->count()) open @endif>
+            <summary>账号权限与状态</summary>
+            <div class="permission-columns">
+                <dl class="account-facts">
+                    <div><dt>账号状态</dt><dd>{{ $statusLabel }}</dd></div>
+                    <div><dt>角色</dt><dd>{{ $user->role->label() }}</dd></div>
+                    <div><dt>所属组别</dt><dd>{{ $groupName }}</dd></div>
+                    <div><dt>上次登录</dt><dd>{{ $user->last_login_at?->format('Y-m-d H:i') ?? '—' }}</dd></div>
+                    <div><dt>激活时间</dt><dd>{{ $user->activated_at?->format('Y-m-d H:i') ?? '—' }}</dd></div>
+                </dl>
+                @if ($user->isActive())
+                    <div>
+                        <dl class="account-facts">
+                            @foreach($abilities as [$label,$note])
+                                <div><dt>{{ $label }}</dt><dd>{{ $note }}</dd></div>
+                            @endforeach
+                        </dl>
+                        <p class="account-note">{{ $permissionSource }} · 仅能编辑自己供稿的素材信息</p>
+                    </div>
+                @endif
+            </div>
+        </details>
+        @if ($user->isActive())
+            <details>
+                <summary>连接信息 <span id="network-status" role="status">检测中…</span></summary>
+                <dl class="account-facts">
                     <div><dt>服务地址</dt><dd>{{ request()->getHttpHost() }}</dd></div>
                     <div><dt>当前 IP</dt><dd>{{ request()->ip() }}</dd></div>
                     <div><dt>访问协议</dt><dd>{{ request()->isSecure() ? 'HTTPS' : 'HTTP' }}</dd></div>
-                    </dl>
-                </details>
-            </section>
-            @if (! $isAdmin)
-                <section aria-labelledby="quota-title">
-                    <h2 id="quota-title">下载额度</h2>
-                    @if ($downloadUnlimited)
-                        <p class="account-note">每日不限次数</p>
-                    @else
-                        <p class="account-quota">今日剩余 <strong>{{ $downloadRemaining }}</strong> 次</p>
-                        <progress aria-label="今日已用下载额度" value="{{ $downloadPercent }}" max="100"></progress>
-                        <p class="account-note">今日已用 {{ $downloadUsed }} 次，每日总额 {{ $downloadLimit }} 次。</p>
-                    @endif
-                </section>
-            @endif
+                </dl>
+            </details>
         @endif
     </div>
 </div>

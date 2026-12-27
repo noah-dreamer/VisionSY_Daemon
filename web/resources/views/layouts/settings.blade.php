@@ -3,6 +3,17 @@
 @section('no-footer', true)
 
 @section('content')
+@if(request()->routeIs('settings.*'))
+    <div class="member-page preferences">
+        <a class="account-link" href="{{ route('dashboard') }}"><x-symbol name="back"/> 返回个人中心</a>
+        <h1 class="account-title">账号设置</h1>
+        <nav aria-label="账号设置">
+            <a href="{{ route('settings.index') }}" @if(request()->routeIs('settings.index')) aria-current="page" @endif>个人资料</a>
+            <a href="{{ route('settings.password') }}" @if(request()->routeIs('settings.password')) aria-current="page" @endif>账号安全</a>
+        </nav>
+        @yield('settings-content')
+    </div>
+@else
 @php
     $settingsIsAdmin = auth()->user()->isSystemAdmin();
 
@@ -40,4 +51,5 @@
         @yield('settings-content')
     </div>
 </div>
+@endif
 @endsection

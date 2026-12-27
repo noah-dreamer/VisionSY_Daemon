@@ -6,7 +6,7 @@
 @section('settings-content')
 <div class="account-profile">
     <form method="POST" action="{{ route('settings.avatar.update') }}" enctype="multipart/form-data"
-          class="account-portrait" x-data="avatarUploader()">
+          class="account-portrait" x-data="avatarUploader()" @submit="saving=true">
         @csrf
         <div class="account-avatar">
             <img x-show="previewUrl" :src="previewUrl" alt="新头像预览" x-cloak>
@@ -18,15 +18,15 @@
             @endif
         </div>
         <div>
-            <p class="account-profile-name">{{ $user->display_name }}</p>
-            <p class="account-note">{{ $user->email }} · {{ $user->role->label() }}</p>
+            <p class="account-profile-name">个人头像</p>
+
             <input type="file" name="avatar" accept="image/jpeg,image/png,image/webp" class="hidden"
                    x-ref="fileInput" @change="onFileSelected">
             <div class="account-actions">
-                <button type="button" class="account-link" @click="$refs.fileInput.click()">选择新头像</button>
+                <button type="button" class="account-link" @click="$refs.fileInput.click()">更换头像</button>
                 <template x-if="fileSelected">
                     <div class="account-actions">
-                        <button type="submit" class="account-button">保存头像</button>
+                        <button type="submit" class="account-button" :disabled="saving" x-text="saving ? '保存中…' : '保存头像'">保存头像</button>
                         <button type="button" class="account-link" @click="cancelFile">取消</button>
                     </div>
                 </template>
@@ -38,7 +38,7 @@
     </form>
     <form method="POST" action="{{ route('settings.profile.update') }}" class="account-stack"
           x-data="nameChecker(@js(old('display_name', $user->display_name)), @js($user->display_name), @js(route('settings.profile.check-name')))"
-          @submit="if (checking || status === 'occupied') $event.preventDefault()">
+          @submit="if (checking || saving || status === 'occupied') $event.preventDefault(); else saving=true">
         @csrf
         @method('PATCH')
         <div>
@@ -60,9 +60,13 @@
                 </template>
             </div>
         </div>
+        <div class="locked-mail">
+            <span>邮箱 · 只读</span>
+            <p>{{ $user->email }}</p>
+        </div>
         <div class="account-actions">
             <button type="submit" class="account-button"
-                    :disabled="checking || status === 'occupied' || !name.trim() || name.trim() === original">保存名称</button>
+                    :disabled="saving || checking || status === 'occupied' || !name.trim() || name.trim() === original" x-text="saving ? '保存中…' : '保存修改'">保存修改</button>
             <button type="button" class="account-link" x-show="name !== original" @click="resetName" x-cloak>重置</button>
         </div>
     </form>
@@ -73,6 +77,7 @@
 <script>
 document.addEventListener('alpine:init', () => {
     Alpine.data('avatarUploader', () => ({
+        saving: false,
         previewUrl: null,
         fileSelected: false,
         selectedFileName: '',
@@ -106,6 +111,7 @@ document.addEventListener('alpine:init', () => {
     }));
 
     Alpine.data('nameChecker', (initialName, originalName, checkUrl) => ({
+        saving: false,
         name: initialName,
         original: originalName,
         status: 'idle',

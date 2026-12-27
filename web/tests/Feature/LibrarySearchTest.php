@@ -665,6 +665,23 @@ class LibrarySearchTest extends TestCase
             'return_to' => $url]))->assertOk()->viewData('strip'));
     }
 
+    public function test_member_portfolio_cannot_be_retargeted_or_expose_hidden_and_missing_work(): void
+    {
+        $me = User::factory()->create();
+        $other = User::factory()->create();
+        $mine = $this->resource(['uploaded_by' => $me->id, 'title' => '本人投稿']);
+        $this->resource(['uploaded_by' => $other->id, 'title' => '其他投稿']);
+        $this->resource(['uploaded_by' => $me->id, 'title' => '隐藏投稿',
+            'gallery_id' => $this->gallery(['is_visible' => false])->id]);
+        $this->resource(['uploaded_by' => $me->id, 'index_status' => 'missing']);
+        $this->resource(['uploaded_by' => $me->id, 'status' => 'archived']);
+        $url = '/media?view=photos&mine=1&uploaded_by='.$other->id;
+        $this->assertSame([], $this->resourceIds($this->get($url)->assertOk()));
+        $dashboard = $this->actingAs($me)->get('/dashboard')->assertOk();
+        $this->assertSame([$mine->id], $dashboard->viewData('submissions')->pluck('id')->all());
+        $this->assertSame([$mine->id], $this->resourceIds($this->get($url)->assertOk()));
+    }
+
     private function gallery(array $attributes = []): MediaGallery
     {
         return MediaGallery::create(array_merge([

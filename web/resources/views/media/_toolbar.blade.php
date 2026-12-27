@@ -3,6 +3,7 @@
     $isGalleries = $isGalleries ?? false;
     $showingArchived = $showingArchived ?? false;
     $showType = ! $isGalleries;
+    $mine = $showType && request('mine') === '1';
     $byShot = $showType && request('sort') === 'shot';
     $count = $isGalleries ? $galleries->total() : $resources->total();
     $action = $album ? route('media.galleries.show', $album) : request()->url();
@@ -10,6 +11,7 @@
     $photoUrl = route('media.index', ['view'=>'photos'] + $filters);
     $galleryUrl = route('media.index', ['view'=>'galleries'] + $filters);
     $statusQuery = ($album ? [] : ['view'=>'photos']) + $filters;
+    if ($mine) $statusQuery['mine'] = '1';
     if ($byShot) $statusQuery['sort'] = 'shot';
     if (!empty($type)) $statusQuery['type'] = $type;
 @endphp
@@ -46,6 +48,7 @@
         @if(!$album && request()->routeIs('media.index'))
             <input type="hidden" name="view" value="{{ $isGalleries ? 'galleries' : 'photos' }}">
         @endif
+        @if($mine)<input type="hidden" name="mine" value="1">@endif
         @if($showingArchived)
             <input type="hidden" name="status" value="archived">
         @endif
@@ -102,8 +105,9 @@
         <button class="tool density" type="button" data-density aria-pressed="false" aria-label="紧凑网格" title="切换网格密度"><x-symbol name="grid"/></button>
     @endif
 </div>
-@if($showingArchived || $byShot)
+@if($showingArchived || $byShot || $mine)
     <div class="collection-modes">
+        @if($mine)<a href="{{ request()->fullUrlWithoutQuery(['mine','page']) }}">我的投稿 <x-symbol name="close"/></a>@endif
         @if($showingArchived)
             <a aria-current="page" href="{{ url()->query($action, $statusQuery + ['status'=>'archived']) }}">已归档</a>
             <a href="{{ url()->query($action, $statusQuery) }}">返回正常素材 <x-symbol name="close"/></a>

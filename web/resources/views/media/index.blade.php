@@ -21,6 +21,7 @@
         $photoBaseQuery['status'] = 'archived';
     }
 
+    if (request('mine') === '1') $photoBaseQuery['mine'] = '1';
     $photoResetUrl = route('media.index', $photoBaseQuery);
     $galleryResetUrl = route('media.index', ['view' => 'galleries']);
 
