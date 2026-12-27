@@ -27,6 +27,7 @@
                   previewUrl: null,
                   previewObjectUrl: null,
                   previewToken: 0,
+                  lightCorners: [],
                   init() {
                       this.filterGalleries();
                       this.position = this.$root.dataset.position || 'bottom-right';
@@ -99,6 +100,12 @@
                               URL.revokeObjectURL(url);
                               return;
                           }
+                          try {
+                              this.lightCorners = this.sampleCorners(probe);
+                          } catch {
+                              // 浏览器禁用 Canvas 像素读取时，仍保留本地位置预览。
+                              this.lightCorners = [];
+                          }
                           this.previewObjectUrl = url;
                           this.previewUrl = url;
                       };
@@ -112,7 +119,28 @@
                       };
                       probe.src = url;
                   },
+                  sampleCorners(image) {
+                      // 每张图只取一次四角亮度，改变水印位置时直接切换文字颜色。
+                      const canvas = document.createElement('canvas');
+                      canvas.width = canvas.height = 1;
+                      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+                      if (!ctx) return [];
+                      ctx.imageSmoothingQuality = 'high';
+                      const w = image.naturalWidth, h = image.naturalHeight;
+                      const edge = Math.min(w, h);
+                      const width = 0.25 * edge, height = 0.04 * edge;
+                      return ['top-left', 'top-right', 'bottom-left', 'bottom-right'].filter(corner => {
+                          const x = corner.endsWith('left') ? 0.08 * edge : w - width - 0.03 * edge;
+                          const y = corner.startsWith('top') ? 0.035 * edge : h - height - 0.035 * edge;
+                          ctx.fillStyle = '#fff';
+                          ctx.fillRect(0, 0, 1, 1);
+                          ctx.drawImage(image, x, y, width, height, 0, 0, 1, 1);
+                          const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+                          return 0.2126 * r + 0.7152 * g + 0.0722 * b >= 120;
+                      });
+                  },
                   releasePreview() {
+                      this.lightCorners = [];
                       this.previewToken += 1;
                       if (typeof this.cancelPreviewProbe === 'function') {
                           this.cancelPreviewProbe();
@@ -263,7 +291,7 @@
                              x-text="fileName ? '此文件无法在浏览器中预览' : '选择图片后可查看水印位置'"></div>
                         <span class="member-preview-watermark" :data-position="position">
                             <img src="{{ asset('images/brand/logo.png') }}" alt="">
-                            <span x-text="previewText"></span>
+                            <span x-text="previewText" :class="{ 'dark-ink': lightCorners.includes(position) }"></span>
                         </span>
                     </div>
                 </div>

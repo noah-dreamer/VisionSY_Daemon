@@ -5,11 +5,8 @@ namespace App\Services\Media;
 use GdImage;
 
 /**
- * 单角品牌水印：透明 Logo 白色化 + 柔和阴影 + 白色自定义文字。
- *
- * 采用 B 站式单行横排（左 Logo、右文字，垂直视觉居中），尺寸按图片短边
- * 等比缩放；整条水印宽度不超过图宽的 43%，窄竖图放不下时可自动拆两行。
- * 浅色背景只绘制贴合水印的轻微圆角衬底，避免出现大片深色块。
+ * 单角水印。保留原始相机标志的 RGBA，文字根据自身覆盖的背景独立选色。
+ * 整条水印宽度不超过图宽的 43%，窄竖图放不下时可自动拆两行。
  */
 final class CornerWatermarkRenderer
 {
@@ -43,9 +40,6 @@ final class CornerWatermarkRenderer
     /** @var array<string, GdImage|null> 已裁剪透明边的原始 Logo（同一请求内复用） */
     private array $rawLogoCache = [];
 
-    /** @var array<string, array{0: GdImage, 1: GdImage}> 指定尺寸的白色 Logo 与剪影阴影 */
-    private array $preparedLogoCache = [];
-
     private bool $fontResolved = false;
 
     private ?string $fontPath = null;
@@ -71,7 +65,7 @@ final class CornerWatermarkRenderer
     }
 
     /* ------------------------------------------------------------------ */
-    /* 设置解析与校验                                                      */
+    /* 设置解析与校验 */
     /* ------------------------------------------------------------------ */
 
     public static function normalizePosition(?string $position): string
@@ -136,12 +130,12 @@ final class CornerWatermarkRenderer
     }
 
     /* ------------------------------------------------------------------ */
-    /* 排版与绘制                                                          */
+    /* 排版与绘制 */
     /* ------------------------------------------------------------------ */
 
     private function render(GdImage $image, int $width, int $height, string $position, string $text, string $logoPath): void
     {
-        $font = $this->resolveFont();
+        $font = $this->resolveFont($text);
         $rawLogo = $this->loadLogo($logoPath);
 
         $minEdge = min($width, $height);
@@ -182,7 +176,7 @@ final class CornerWatermarkRenderer
         $logoWidth = min($logoWidth, $maxBlockWidth);
 
         $gap = ($rawLogo !== null && $font !== null)
-            ? (int) max(2, round($logoHeight * 0.32))
+            ? (int) max(2, round($logoHeight * 0.21))
             : 0;
 
         // GD 字号是 pt（96 DPI），实际字形像素高约为 pt 的 4/3。
@@ -233,7 +227,7 @@ final class CornerWatermarkRenderer
                 if ($hasText) {
                     $fontSize = (int) max(4, floor($fontSize * $scale));
                     $textMetrics = $this->measureLines($font, $fontSize, $lines);
-                    $gap = $rawLogo !== null ? (int) max(1, round($logoHeight * 0.32)) : 0;
+                    $gap = $rawLogo !== null ? (int) max(1, round($logoHeight * 0.21)) : 0;
                 }
                 $blockWidth = (int) ($logoWidth + ($hasText ? $gap : 0) + $textMetrics['width']);
                 $blockHeight = (int) max($logoHeight, $textMetrics['height']);
@@ -251,8 +245,6 @@ final class CornerWatermarkRenderer
         $y = max(0, min($y, $height - $blockHeight));
 
         imagealphablending($image, true);
-
-        $this->maybeDrawScrim($image, $width, $height, $x, $y, $blockWidth, $blockHeight, $minEdge);
 
         if ($rawLogo !== null && $logoWidth > 0 && $logoHeight > 0) {
             $logoY = $y + intdiv(max(0, $blockHeight - $logoHeight), 2);
@@ -379,139 +371,61 @@ final class CornerWatermarkRenderer
         ];
     }
 
+    private function drawLogo(GdImage $image, GdImage $logo, int $x, int $y, int $width, int $height): void
+    {
+        // 关闭中间层混合，保留重采样后的透明边缘；仅在贴入照片时做一次 source-over。
+        $scaled = imagecreatetruecolor($width, $height);
+        imagealphablending($scaled, false);
+        imagecopyresampled($scaled, $logo, 0, 0, 0, 0, $width, $height, imagesx($logo), imagesy($logo));
+
+        // 黑色相机的外轮廓在暗部需要一点反差。只根据 alpha 制作柔光，绝不改写 Logo 的 RGB。
+        $pad = max(2, (int) round($height * 0.08));
+        $mask = imagecreatetruecolor($width + 2 * $pad, $height + 2 * $pad);
+        for ($row = 0; $row < $height; $row++) {
+            for ($col = 0; $col < $width; $col++) {
+                $alpha = (imagecolorat($scaled, $col, $row) >> 24) & 0x7F;
+                imagesetpixel($mask, $pad + $col, $pad + $row, 255 - 2 * $alpha);
+            }
+        }
+        $this->softContrast($image, $mask, $x - $pad, $y - $pad, $pad, true);
+        imagecopy($image, $scaled, $x, $y, 0, 0, $width, $height);
+    }
+
     /**
-     * 浅色背景只加贴合水印的轻微圆角衬底，保证白色文字可读；深色背景保持干净。
+     * 在字形或相机剪影的柔化范围内，按局部亮度补足反差。
+     * 遮罩仅保留蓝色通道，避免 GD 模糊透明 RGBA 时产生黑边。
      */
-    private function maybeDrawScrim(
-        GdImage $image,
-        int $width,
-        int $height,
-        int $x,
-        int $y,
-        int $blockWidth,
-        int $blockHeight,
-        int $minEdge,
-    ): void {
-        // 衬底紧贴水印，不做大片深色底。
-        $pad = max(1, (int) round($minEdge * 0.006));
-        $x1 = max(0, $x - $pad);
-        $y1 = max(0, $y - $pad);
-        $x2 = min($width - 1, $x + $blockWidth + $pad);
-        $y2 = min($height - 1, $y + $blockHeight + $pad);
-
-        if ($x2 <= $x1 || $y2 <= $y1) {
-            return;
-        }
-
-        $luminance = $this->averageLuminance($image, $x1, $y1, $x2, $y2);
-
-        if ($luminance <= 170.0) {
-            return;
-        }
-
-        // 背景越亮略增不透明度，但最高约 20%，保持“轻微衬底”。
-        $alpha = (int) max(96, min(114, 114 - ($luminance - 170.0) * 0.15));
-        $color = imagecolorallocatealpha($image, 8, 12, 20, $alpha);
-        $radius = max(3, min(10, (int) round($blockHeight * 0.28)));
-
-        $this->fillRoundedRect($image, $x1, $y1, $x2, $y2, $radius, $color);
-    }
-
-    private function averageLuminance(GdImage $image, int $x1, int $y1, int $x2, int $y2): float
+    private function softContrast(GdImage $image, GdImage $mask, int $x, int $y, int $pad, bool $light): void
     {
-        $width = imagesx($image);
-        $height = imagesy($image);
+        // 缩小再模糊，使柔化半径随水印大小变化，同时限制卷积开销。
+        $w = imagesx($mask);
+        $h = imagesy($mask);
+        $scale = min(1.0, 3 / $pad);
+        $small = imagecreatetruecolor((int) ceil($w * $scale), (int) ceil($h * $scale));
+        imagecopyresampled($small, $mask, 0, 0, 0, 0, imagesx($small), imagesy($small), $w, $h);
+        imagefilter($small, IMG_FILTER_GAUSSIAN_BLUR);
+        imagecopyresampled($mask, $small, 0, 0, 0, 0, $w, $h, imagesx($small), imagesy($small));
 
-        $x1 = max(0, min($x1, $width - 1));
-        $y1 = max(0, min($y1, $height - 1));
-        $x2 = max($x1, min($x2, $width - 1));
-        $y2 = max($y1, min($y2, $height - 1));
-
-        $stepX = max(1, intdiv(max(1, $x2 - $x1 + 1), 28));
-        $stepY = max(1, intdiv(max(1, $y2 - $y1 + 1), 28));
-
-        $sum = 0.0;
-        $samples = 0;
-
-        for ($y = $y1; $y <= $y2; $y += $stepY) {
-            for ($x = $x1; $x <= $x2; $x += $stepX) {
-                $rgb = imagecolorat($image, $x, $y);
-                $r = ($rgb >> 16) & 0xFF;
-                $g = ($rgb >> 8) & 0xFF;
-                $b = $rgb & 0xFF;
-                $sum += 0.299 * $r + 0.587 * $g + 0.114 * $b;
-                $samples++;
+        $color = $light ? 0xFFFFFF : 0x000000;
+        for ($row = max(0, -$y); $row < min($h, imagesy($image) - $y); $row++) {
+            for ($col = max(0, -$x); $col < min($w, imagesx($image) - $x); $col++) {
+                $coverage = imagecolorat($mask, $col, $row) & 0xFF;
+                if ($coverage < 3) {
+                    continue;
+                }
+                $luma = $this->luminance($image, $x + $col, $y + $row);
+                $amount = $light ? (200 - $luma) / 200 : ($luma - 55) / 200;
+                $alpha = 127 - (int) round(min(100, $coverage * max(0, $amount) * 0.55));
+                imagesetpixel($image, $x + $col, $y + $row, ($alpha << 24) | $color);
             }
-        }
-
-        return $samples > 0 ? $sum / $samples : 0.0;
-    }
-
-    private function fillRoundedRect(GdImage $image, int $x1, int $y1, int $x2, int $y2, int $radius, int $color): void
-    {
-        if ($x2 <= $x1 || $y2 <= $y1) {
-            imagefilledrectangle($image, $x1, $y1, $x2, $y2, $color);
-
-            return;
-        }
-
-        $radius = max(0, min($radius, intdiv(min($x2 - $x1, $y2 - $y1), 2)));
-
-        if ($radius === 0) {
-            imagefilledrectangle($image, $x1, $y1, $x2, $y2, $color);
-
-            return;
-        }
-
-        // 每一横行只调用一次 imageline：半透明衬底只与底图混合一次，
-        // 不会因矩形与圆角叠加而出现深浅条纹和圆斑。
-        $radiusSquared = $radius * $radius;
-        $topCenter = $y1 + $radius;
-        $bottomCenter = $y2 - $radius;
-
-        for ($y = $y1; $y <= $y2; $y++) {
-            $inset = 0;
-
-            if ($y < $topCenter) {
-                $dy = $topCenter - $y;
-                $inset = $radius - (int) floor(sqrt((float) max(0, $radiusSquared - $dy * $dy)));
-            } elseif ($y > $bottomCenter) {
-                $dy = $y - $bottomCenter;
-                $inset = $radius - (int) floor(sqrt((float) max(0, $radiusSquared - $dy * $dy)));
-            }
-
-            $startX = $x1 + $inset;
-            $endX = $x2 - $inset;
-
-            if ($endX < $startX) {
-                continue;
-            }
-
-            imageline($image, $startX, $y, $endX, $y, $color);
         }
     }
 
-    private function drawLogo(GdImage $image, GdImage $rawLogo, int $x, int $y, int $width, int $height): void
+    private function luminance(GdImage $image, int $x, int $y): float
     {
-        if ($width < 1 || $height < 1) {
-            return;
-        }
+        $rgb = imagecolorat($image, $x, $y);
 
-        [$white, $shadow] = $this->prepareLogo($rawLogo, $width, $height);
-        $offset = max(1, (int) round(min($width, $height) * 0.035));
-
-        // 两圈偏移剪影叠加 = 柔和描边 + 阴影；深色阴影在深浅背景上都有效。
-        foreach ([1, 2] as $ring) {
-            $delta = $offset * $ring;
-            foreach ([
-                [-1, 0], [1, 0], [0, -1], [0, 1],
-                [-1, -1], [1, -1], [-1, 1], [1, 1],
-            ] as [$dx, $dy]) {
-                imagecopy($image, $shadow, $x + $dx * $delta, $y + $dy * $delta, 0, 0, $width, $height);
-            }
-        }
-
-        imagecopy($image, $white, $x, $y, 0, 0, $width, $height);
+        return 0.2126 * (($rgb >> 16) & 255) + 0.7152 * (($rgb >> 8) & 255) + 0.0722 * ($rgb & 255);
     }
 
     /**
@@ -528,48 +442,40 @@ final class CornerWatermarkRenderer
         int $textWidth,
         int $top,
     ): void {
-        $white = imagecolorallocatealpha($image, 255, 255, 255, 0);
-        $nearShadow = imagecolorallocatealpha($image, 0, 0, 0, 82);
-        $farShadow = imagecolorallocatealpha($image, 0, 0, 0, 108);
-
-        $offset = max(1, (int) round($fontSize * 0.08));
-        $lineGap = count($metrics['items']) > 1 ? (int) max(1, round($fontSize * 0.15)) : 0;
-        $lineTop = $top;
-
+        $pad = max(2, (int) round($fontSize * 0.13));
+        $mask = imagecreatetruecolor($textWidth + 2 * $pad, $metrics['height'] + 2 * $pad);
+        $lineGap = count($lines) > 1 ? (int) max(1, round($fontSize * 0.15)) : 0;
+        $lineTop = 0;
+        $positions = [];
         foreach ($metrics['items'] as $item) {
-            $left = $textX + intdiv(max(0, $textWidth - $item['width']), 2);
-            $drawX = $left - $item['x0'];
-            $drawY = $lineTop - $item['y0'];
+            $dx = intdiv(max(0, $textWidth - $item['width']), 2) - $item['x0'];
+            $dy = $lineTop - $item['y0'];
+            imagettftext($mask, $fontSize, 0, $pad + $dx, $pad + $dy, 0xFF, $font, $item['text']);
+            $positions[] = [$textX + $dx, $top + $dy, $item['text']];
+            $lineTop += $metrics['lineHeight'] + $lineGap;
+        }
 
-            foreach ([1, 2] as $ring) {
-                $color = $ring === 1 ? $nearShadow : $farShadow;
-                $delta = $offset * $ring;
-
-                foreach ([
-                    [-1, 0], [1, 0], [0, -1], [0, 1],
-                    [-1, -1], [1, -1], [-1, 1], [1, 1],
-                ] as [$dx, $dy]) {
-                    imagettftext(
-                        $image,
-                        $fontSize,
-                        0,
-                        $drawX + $dx * $delta,
-                        $drawY + $dy * $delta,
-                        $color,
-                        $font,
-                        $item['text'],
-                    );
+        // 仅对笔画实际覆盖处采样，免受相机、文字间隙以及附近高光的影响。
+        $sum = $samples = 0;
+        for ($y = 0; $y < min($metrics['height'], imagesy($image) - $top); $y++) {
+            for ($x = 0; $x < min($textWidth, imagesx($image) - $textX); $x++) {
+                if ((imagecolorat($mask, $pad + $x, $pad + $y) & 0xFF) > 64) {
+                    $sum += $this->luminance($image, $textX + $x, $top + $y);
+                    $samples++;
                 }
             }
+        }
 
-            imagettftext($image, $fontSize, 0, $drawX, $drawY, $white, $font, $item['text']);
-
-            $lineTop += $metrics['lineHeight'] + $lineGap;
+        $darkText = $sum / max(1, $samples) >= 120;
+        $ink = $darkText ? 0x080A0C : 0xFFFFFF;
+        $this->softContrast($image, $mask, $textX - $pad, $top - $pad, $pad, $darkText);
+        foreach ($positions as [$x, $y, $text]) {
+            imagettftext($image, $fontSize, 0, $x, $y, $ink, $font, $text);
         }
     }
 
     /* ------------------------------------------------------------------ */
-    /* Logo 准备                                                           */
+    /* Logo 准备 */
     /* ------------------------------------------------------------------ */
 
     private function loadLogo(string $path): ?GdImage
@@ -670,97 +576,15 @@ final class CornerWatermarkRenderer
         ];
     }
 
-    /**
-     * 生成反色版与深色剪影版 Logo（保持原始透明通道）。
-     *
-     * 关键点是不要把所有不透明像素压成纯白：先按面积重采样到目标尺寸，
-     * 再逐像素反转 RGB（原黑线变白、原白细节变深），从而保留相机本体的
-     * 明暗纹理；完全透明的区域继续透明，剪影阴影也只在原不透明处生成。
-     *
-     * @return array{0: GdImage, 1: GdImage}
-     */
-    private function prepareLogo(GdImage $rawLogo, int $width, int $height): array
+    private function resolveFont(string $text): ?string
     {
-        $cacheKey = spl_object_hash($rawLogo).'|'.$width.'x'.$height;
-
-        if (isset($this->preparedLogoCache[$cacheKey])) {
-            return $this->preparedLogoCache[$cacheKey];
+        // 拉丁字标用中粗字重，优先保留管理员配置和中文字体回退。
+        $brandFont = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf';
+        if ($text === self::DEFAULT_TEXT && ! config('visionsy.media.watermark_font')
+            && function_exists('imagettftext') && is_readable($brandFont)) {
+            return $brandFont;
         }
 
-        // 真正按面积重采样（而非简单缩放），并让目标画布完整保留 alpha。
-        $scaled = imagecreatetruecolor($width, $height);
-        imagealphablending($scaled, false);
-        imagesavealpha($scaled, true);
-        imagefilledrectangle(
-            $scaled,
-            0,
-            0,
-            $width - 1,
-            $height - 1,
-            imagecolorallocatealpha($scaled, 0, 0, 0, 127),
-        );
-        imagecopyresampled(
-            $scaled,
-            $rawLogo,
-            0,
-            0,
-            0,
-            0,
-            $width,
-            $height,
-            imagesx($rawLogo),
-            imagesy($rawLogo),
-        );
-
-        $white = imagecreatetruecolor($width, $height);
-        $shadow = imagecreatetruecolor($width, $height);
-
-        foreach ([$white, $shadow] as $canvas) {
-            imagealphablending($canvas, false);
-            imagesavealpha($canvas, true);
-            imagefilledrectangle($canvas, 0, 0, $width - 1, $height - 1, imagecolorallocatealpha($canvas, 0, 0, 0, 127));
-        }
-
-        $whiteColors = [];
-        $shadowColors = [];
-
-        for ($y = 0; $y < $height; $y++) {
-            for ($x = 0; $x < $width; $x++) {
-                $rgba = imagecolorat($scaled, $x, $y);
-                $alpha = ($rgba >> 24) & 0x7F;
-
-                if ($alpha >= 127) {
-                    continue;
-                }
-
-                // 反转 RGB，但保留原 alpha：黑线变白，白底细节变深。
-                $red = 255 - (($rgba >> 16) & 0xFF);
-                $green = 255 - (($rgba >> 8) & 0xFF);
-                $blue = 255 - ($rgba & 0xFF);
-                $colorKey = ($red << 24) | ($green << 16) | ($blue << 8) | $alpha;
-
-                if (! isset($whiteColors[$colorKey])) {
-                    $whiteColors[$colorKey] = imagecolorallocatealpha($white, $red, $green, $blue, $alpha);
-                }
-                imagesetpixel($white, $x, $y, $whiteColors[$colorKey]);
-
-                $shadowAlpha = min(127, $alpha + 68);
-                if (! isset($shadowColors[$shadowAlpha])) {
-                    $shadowColors[$shadowAlpha] = imagecolorallocatealpha($shadow, 0, 0, 0, $shadowAlpha);
-                }
-                imagesetpixel($shadow, $x, $y, $shadowColors[$shadowAlpha]);
-            }
-        }
-
-        imagesavealpha($white, true);
-        imagesavealpha($shadow, true);
-        imagedestroy($scaled);
-
-        return $this->preparedLogoCache[$cacheKey] = [$white, $shadow];
-    }
-
-    private function resolveFont(): ?string
-    {
         if ($this->fontResolved) {
             return $this->fontPath;
         }

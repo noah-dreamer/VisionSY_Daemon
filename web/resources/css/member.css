@@ -188,7 +188,8 @@
     font-weight: 600;
     line-height: 1.2;
 }
-.member-preview-watermark img { width: 21px; height: 21px; filter: brightness(0) invert(1) drop-shadow(0 1px 2px #0008); }
+.member-preview-watermark .dark-ink { color: #080a0c; text-shadow: 0 0 2px #fffb; }
+.member-preview-watermark img { width: auto; height: 21px; flex: none; filter: drop-shadow(0 0 1px #fffa); }
 .member-preview-watermark[data-position^="top"] { top: 10px; }
 .member-preview-watermark[data-position^="bottom"] { bottom: 10px; }
 .member-preview-watermark[data-position$="left"] { left: 10px; }
