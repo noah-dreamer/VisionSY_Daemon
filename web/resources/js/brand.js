@@ -3,9 +3,7 @@
 export function brandMotion(header, film, reduced) {
     const mark = header.querySelector('.brand-flight');
     if (!mark || !film) return () => {};
-    if (navigator.deviceMemory <= 2 || navigator.hardwareConcurrency <= 2) mark.classList.add('flat-reflection');
     const slot = header.querySelector('.nav-word');
-    const echo = header.querySelector('.brand-echo');
     let dx, dy, scale, distance, initial;
     const smooth = t => t * t * (3 - 2 * t);
 
@@ -15,7 +13,7 @@ export function brandMotion(header, film, reduced) {
         const height = film.offsetHeight;
         const phone = matchMedia('(max-width:760px)').matches;
         const width = Math.min(bar.width, height * .89, phone ? innerWidth * .89 : innerWidth * .64);
-        const floor = Math.min(height * .735, height - (phone ? 198 : 136));
+        const floor = Math.min(height * .757, height - (phone ? 193 : 126));
         const baseline = Math.max(bar.bottom + width * 104 / 544 + 12, floor);
         dx = end.left - bar.left;
         dy = end.bottom - bar.top;
@@ -39,7 +37,6 @@ export function brandMotion(header, film, reduced) {
         const ratio = 1 - progress * (1 - scale);
         const top = Math.max(dy, initial - y);
         mark.style.transform = 'translate3d(' + x + 'px,' + top + 'px,0) scale(' + ratio + ')';
-        echo.style.opacity = Math.max(0, .27 - t * 1.3);
     }
     measure();
     new ResizeObserver(measure).observe(film);

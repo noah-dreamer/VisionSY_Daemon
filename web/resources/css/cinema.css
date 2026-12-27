@@ -1,23 +1,16 @@
 /* The title is an original outlined wordmark. The small pictogram stays intact. */
 .brand-flight{
     position:absolute;top:0;left:0;width:min(64vw,89svh);height:0;
-    transform-origin:0 0;transform:translateY(calc(73.5svh - 18px));
+    transform-origin:0 0;transform:translateY(calc(75.7svh - 18px));
     color:#fff;pointer-events:none;
 }
-.brand-print,.brand-echo{position:absolute;width:100%;left:0;bottom:0}
+.brand-print{position:absolute;width:100%;left:0;bottom:0}
 .brand-print{animation:expose .93s cubic-bezier(.19,.79,.16,1);filter:drop-shadow(0 1px 8px #0001)}
-.brand-echo{
-    transform:scaleY(-.56);transform-origin:left bottom;
-    mask-image:linear-gradient(transparent 0%,black 95%);opacity:.27;
-    animation:reflect 1.24s ease both;
-}
-.brand-echo svg{filter:url(#waterline)}
-.arrived .brand-flight,.no-reflection .brand-echo{display:none}
+.arrived .brand-flight{display:none}
 @keyframes expose{
     from{clip-path:inset(100% 0 0);transform:translateY(14%)}
     to{clip-path:inset(0);transform:translateY(0)}
 }
-@keyframes reflect{0%,24%{clip-path:inset(100% 0 0)}100%{clip-path:inset(0)}}
 .cinema{
     position:relative;isolation:isolate;
     height:100vh;height:100svh;min-height:390px;
@@ -152,12 +145,11 @@
     .film-controls{width:auto}
     .film-tracks{width:94px}
     .cinema-browse{bottom:var(--floor)}
-    .brand-echo{display:none}
+
 }
-@media(prefers-reduced-motion:reduce){.brand-echo{display:none}.brand-print{animation:none}}
+@media(prefers-reduced-motion:reduce){.brand-print{animation:none}}
 .album-tools button[hidden]{display:none}
 
-.flat-reflection .brand-echo{display:none}
 @media(prefers-reduced-motion:reduce){
     .print .prints img{transition:none}
     .home-albums{scroll-snap-type:none}

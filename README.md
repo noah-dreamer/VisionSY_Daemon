@@ -58,7 +58,7 @@ node deploy/docker/test.mjs --daemon-container visionsy-split-test-daemon-1
 
 ## 放映与水印维护
 
-片单中的 `reflection` 决定是否显示字标倒影。只在画面适合时启用，例如水面位于画面下方的作品。字标独立于照片角标，照片始终使用 `public/images/brand/logo.png` 的原色图形。叠加文字根据落点的明暗选择颜色。
+字标独立于照片角标，照片始终使用 `public/images/brand/logo.png` 的原色图形。叠加文字根据落点的明暗选择颜色。
 
 更新渲染器后，可在 Daemon 容器的 `/app` 下刷新旧的中小图、水印 JPEG 及 PNG。操作前备份派生目录，避开扫描、上传处理和删除任务。先运行只读检查，核对目标，再执行实际替换。可用多个 `--id=数字` 指定素材，不传 ID 时覆盖所有满足条件的记录。
 

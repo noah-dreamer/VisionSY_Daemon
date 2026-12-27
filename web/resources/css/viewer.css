@@ -52,7 +52,6 @@ body:has(.vs-viewer) #main { padding: 0; }
 .viewer-glass {
     background: #27292b;
     border: 1px solid #ffffff20;
-    box-shadow: inset 0 1px 1px #ffffff15, inset 0 -1px 1px #ffffff06, 0 4px 16px #0002;
 }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .viewer-glass {

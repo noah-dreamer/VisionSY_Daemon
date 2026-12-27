@@ -5,29 +5,25 @@ export function initNavigation() {
     const top = document.querySelector('.vs-top');
     if (!top) return;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-    const guide = document.querySelector('#guide');
     const film = document.querySelector('.cinema');
-    const page = Number(top.dataset.active);
-    function section() {
-        if (!guide) return page;
-        if (guide.getBoundingClientRect().top < innerHeight * .55 ||
-            (scrollY > 0 && Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight - 2)) return 2;
-        return film && film.getBoundingClientRect().bottom < innerHeight * .45 ? 1 : 0;
-    }
-    let active = section();
-    let origin = active;
+    // Only the route decides selection. A gesture moves the lens, never aria-current.
+    const active = Number(top.dataset.active);
     const key = 'vs:nav-transition';
-    try {
-        const previous = JSON.parse(sessionStorage.getItem(key));
-        sessionStorage.removeItem(key);
-        if (previous?.url === location.href && Date.now() - previous.time < 4000) origin = previous.from;
-    } catch { /* Storage is optional. */ }
-
+    function previousPosition() {
+        try {
+            const saved = JSON.parse(sessionStorage.getItem(key));
+            sessionStorage.removeItem(key);
+            if (Number.isFinite(saved?.pos) && Date.now() - saved.time < 8000) return saved.pos;
+        } catch { /* Session storage is optional. */ }
+        return active;
+    }
+    const origin = previousPosition();
     function bar(el, mobile) {
         const tabs = [...el.querySelectorAll('a')];
         const lens = el.querySelector('i');
         let slots = [], gesture, raf, last, lift = 0, velocity = 0;
-        let pos = Math.min(origin, tabs.length - 1), target = pos;
+        const initial = i => i >= tabs.length ? Math.min(active, tabs.length - 1) : i;
+        let pos = initial(origin), target = pos;
         function paint() {
             if (!slots.length) return;
             const x = Math.max(-.06, Math.min(slots.length - .94, pos));
@@ -54,8 +50,8 @@ export function initNavigation() {
             while (dt > 0) {
                 const h = Math.min(.005, dt);
                 dt -= h;
-                const w = gesture ? 48 : 20;
-                velocity += ((target - pos) * w * w - 2 * (gesture ? .94 : .73) * w * velocity) * h;
+                const w = gesture ? 48 : 21;
+                velocity += ((target - pos) * w * w - 2 * (gesture ? .98 : .91) * w * velocity) * h;
                 pos += velocity * h;
                 lift += (press - lift) * h * 23;
             }
@@ -65,12 +61,9 @@ export function initNavigation() {
             paint();
         }
         function move(i) {
-            lens.hidden = i >= tabs.length;
+            lens.hidden = active >= tabs.length;
             target = Math.min(i, tabs.length - 1);
-            tabs.forEach((a, k) => {
-                if (k === i) a.setAttribute('aria-current', 'page');
-                else a.removeAttribute('aria-current');
-            });
+            if ((target - pos) * velocity < 0) velocity = 0;
             if (reduce.matches || !slots.length) {
                 cancelAnimationFrame(raf);
                 pos = target; velocity = lift = raf = 0;
@@ -84,16 +77,14 @@ export function initNavigation() {
         tabs.forEach((a,i) => a.addEventListener('click', event => {
             if (event.detail && ignoreClick) { event.preventDefault(); return; }
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button) return;
-            const from = pos;
-            if (guide && (i === 0 || i === 2)) {
+            if (i === active && a.pathname === location.pathname && a.search === location.search) {
                 event.preventDefault();
-                history.replaceState(null, '', i ? '#guide' : location.pathname + location.search);
-                select(i);
-                (i ? guide : document.body).scrollIntoView({behavior: reduce.matches ? 'instant' : 'smooth'});
+                if (location.hash) history.replaceState(history.state, '', a.pathname + a.search);
+                window.scrollTo({top:0, behavior:reduce.matches ? 'instant' : 'smooth'});
+                move(active);
                 return;
             }
-            try { sessionStorage.setItem(key, JSON.stringify({url:a.href, from, time:Date.now()})); } catch {}
-            select(i);
+            move(i);
         }));
         if (mobile) {
             function place(event) {
@@ -128,12 +119,30 @@ export function initNavigation() {
             el.addEventListener('lostpointercapture', e => { if (e.target === el) finish(e); });
             el.addEventListener('pointerleave', e => { if (!gesture?.moving) finish(e); });
         }
-        return move;
+        function resume(from) {
+            cancelAnimationFrame(raf);
+            gesture = null;
+            velocity = lift = raf = 0;
+            ignoreClick = false;
+            pos = initial(from);
+            measure();
+            move(active);
+        }
+        move(active);
+        return { resume, position: () => slots.length ? pos : null };
     }
-    const movers = [bar(top.querySelector('nav'), false),bar(document.querySelector('.vs-dock'), true)];
-    function select(i) { active = i; movers.forEach(move => move(i)); }
-    select(active);
-    addEventListener('pageshow', e => { if (e.persisted) select(section()); });
+
+    const bars = [bar(top.querySelector('nav'), false),bar(document.querySelector('.vs-dock'), true)];
+    function remember() {
+        const pos = bars[0].position() ?? bars[1].position() ?? active;
+        try { sessionStorage.setItem(key, JSON.stringify({pos, time:Date.now()})); } catch {}
+    }
+    addEventListener('pagehide', remember);
+    addEventListener('pageshow', e => {
+        if (!e.persisted) return;
+        const from = previousPosition();
+        bars.forEach(bar => bar.resume(from));
+    });
     const dock = document.querySelector('.vs-dock');
     const caption = film?.querySelector('.cinema-caption');
     const updateBrand = brandMotion(top, film, reduce);
@@ -142,7 +151,6 @@ export function initNavigation() {
     function tone() {
         frame = 0;
         const edge = film?.getBoundingClientRect().bottom ?? 0;
-        const selected = section();
         const space = caption ? caption.getBoundingClientRect().top - top.getBoundingClientRect().bottom : 0;
         const bottom = top.getBoundingClientRect().bottom;
         const headingOffsets = headings.map(el => el.getBoundingClientRect().top - bottom);
@@ -162,7 +170,6 @@ export function initNavigation() {
         top.classList.toggle('over-film', edge > topEdge);
         top.classList.toggle('scrolled', scrollY > 12);
         dock.classList.toggle('over-film', edge > dockEdge);
-        if (selected !== active) select(selected);
         updateBrand();
     }
     function schedule() { if (!frame) frame = requestAnimationFrame(tone); }

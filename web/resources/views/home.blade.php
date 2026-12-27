@@ -2,19 +2,12 @@
 @section('title', 'VisionSY · 校园影像')
 @section('content')
     @if(count($films))
-        <svg class="absolute" width="0" height="0" aria-hidden="true">
-            <filter id="waterline" color-interpolation-filters="sRGB">
-                <feTurbulence type="fractalNoise" baseFrequency=".012 .24" numOctaves="2" result="ripples"/>
-                <feDisplacementMap in="SourceGraphic" in2="ripples" scale="18" xChannelSelector="R" yChannelSelector="G"/>
-            </filter>
-        </svg>
         <section class="cinema" aria-label="作品放映">
             @foreach($films as $film)
                 <video muted playsinline preload="{{ $loop->first ? 'auto' : 'none' }}"
                     class="{{ $loop->first ? 'live' : '' }}" aria-hidden="true"
                     @if($loop->first) poster="{{ asset('showcase/'.$film['poster']) }}" @endif
                     data-poster="{{ asset('showcase/'.$film['poster']) }}"
-                    data-reflect="{{ !empty($film['reflection']) ? 1 : 0 }}"
                     data-caption="{{ $film['caption'] }}" data-title="{{ $film['title'] }}" src="{{ asset('showcase/'.$film['file']) }}"></video>
             @endforeach
             <div class="cinema-caption">

@@ -24,22 +24,18 @@
 }
 .vs-top.over-film.scrolled:not(.in-flight) .vs-brand,.vs-top.over-film.scrolled.arrived .vs-brand{background:#0003}
 .vs-tabs,.vs-account,.vs-dock,.film-controls {
-    --tint:rgb(249 249 247/.76);
+    --tint:rgb(247 247 245/.67);
     --ink-glass:#181818;
-    --rim:rgb(255 255 255/.85);
-    --dim:rgb(30 30 28/.16);
-    --selection:rgb(0 0 0/.075);
+    --selection:rgb(255 255 255/.4);
     border-radius:26px;
     color:var(--ink-glass);
     background-color:var(--tint);
     background-image:radial-gradient(ellipse 55% 15px at 33% -4px,#fff2,transparent);
-    box-shadow:inset .5px 1px .8px var(--rim),inset -.5px -1px 1.5px var(--dim),
-        inset 0 0 0 .5px #ffffff45,0 1px 3px #0001,0 5px 20px #0000000b;
     -webkit-backdrop-filter:blur(7px) saturate(150%);backdrop-filter:blur(7px) saturate(150%);
     transition:color .24s,background-color .24s,box-shadow .24s;
 }
 .vs-top.over-film :is(.vs-tabs,.vs-account),.vs-dock.over-film,.film-controls {
-    --tint:rgb(18 16 14/.32);--ink-glass:white;--rim:#ffffffe0;--dim:#ffffff29;
+    --tint:rgb(18 16 14/.32);--ink-glass:white;
     --selection:rgb(255 255 255/.19);text-shadow:0 1px 4px #0006;
 }
 .vs-top.over-film.scrolled :is(.vs-tabs,.vs-account){--tint:#10101077}
@@ -51,8 +47,7 @@
 .supports-refraction .vs-tabs{backdrop-filter:url(#top-lens) blur(2px) saturate(135%)}
 .supports-refraction .vs-account{backdrop-filter:url(#account-lens) blur(3px) saturate(135%)}
 .vs-drop{position:absolute;left:0;top:5px;width:80px;height:38px;pointer-events:none;border-radius:22px;
-    transform-origin:left center;background:radial-gradient(ellipse at var(--glint,32%) 0%,#ffffff2e,transparent 67%),var(--selection);
-    box-shadow:inset 1px 1px 1px #fffa,inset -.5px -1px 1px #fff4,0 1px 6px #0001;
+    transform-origin:left center;
     -webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px)}
 .supports-refraction .vs-tabs .vs-drop{backdrop-filter:url(#tab-lens) brightness(1.05) saturate(145%)}
 .vs-dock,html:not(.js) .vs-drop{display:none}
@@ -86,3 +81,33 @@ html:not(.js) .vs-tabs [aria-current]{font-weight:750;text-decoration:underline}
 :is(.home-heading,.collection-heading,.collection-tools):not(:focus-within){opacity:var(--header-clearance,1)}
 .under-nav:not(:focus-within){pointer-events:none}
 .vs-top.over-film.in-flight:not(.arrived) .vs-brand{clip-path:inset(0 calc(100% - 48px) 0 0)}
+
+/* Recessed edge, a transmitted center and a separate moving lens. */
+.vs-tabs,.vs-account,.vs-dock,.film-controls,.viewer-glass {
+    --specular:rgba(255,255,255,.82);
+    --falloff:rgba(35,32,27,.18);
+    box-shadow:inset 0 0 0 .6px #ffffff42,inset 1px 1px 1.5px var(--specular),
+        inset -1px -1.5px 2px var(--falloff),0 2px 4px #130f090b,0 8px 23px #130f0908;
+}
+.vs-top.scrolled:not(.over-film) :is(.vs-tabs,.vs-account),.vs-dock:not(.over-film) {--tint:rgb(248 248 247/.76)}
+.vs-top.over-film :is(.vs-tabs,.vs-account),.vs-dock.over-film,.film-controls,.viewer-glass{
+    --specular:rgba(255,255,255,.44);
+    --falloff:rgba(255,255,255,.14);
+}
+.vs-drop{
+    background:radial-gradient(ellipse 48% 22% at var(--glint,32%) 0,#fff9,transparent),
+        linear-gradient(156deg,#fff2 5%,transparent 44%,#938e8014),var(--selection);
+    box-shadow:inset 0 0 0 .7px #fff7,inset 1px 1px 1px #fffd,inset -1px -1px 1.5px #19191929,
+        0 1px 3px #1919191a,0 3px 8px #1919190c;
+}
+.vs-tabs [aria-current],.vs-dock [aria-current]{font-weight:650}
+.vs-account a[aria-current]{font-weight:650;text-decoration:underline;text-underline-offset:5px}
+.vs-tabs:has(a:active) .vs-drop{scale:.975}
+.vs-drop{transition:scale .15s var(--ease)}
+.vs-top a:focus-visible,.vs-dock a:focus-visible,.film-controls button:focus-visible{outline-offset:-3px;border-radius:24px}
+@supports (view-transition-name:route-bar){
+    .vs-tabs{view-transition-name:route-bar}
+    .vs-dock{view-transition-name:route-dock}
+    ::view-transition-old(route-bar),::view-transition-old(route-dock){display:none}
+    ::view-transition-new(route-bar),::view-transition-new(route-dock){animation:none}
+}
