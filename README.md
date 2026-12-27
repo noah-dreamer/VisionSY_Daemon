@@ -36,7 +36,7 @@ Dashboard 是静态面板。管理员在浏览器输入 Daemon 地址和管理�
 
 首页放映室随站点提供两段演示片。替换为校园作品时，将获准公开的 MP4 和横版封面放入 `web/public/showcase/`，按播放顺序修改 `web/config/showcase.php` 中的文件名、封面名、标题及可选的活动名（`event`）、日期（`date`）、署名（`credit`）。清空片单时首页会跳过放映区。重新构建后生效。该目录可以匿名访问，关闭游客浏览也不会隐藏其中的文件。撤下作品时应同时移除对应文件。
 
-摄影手记从当前用户可浏览、已有有效缩略图的可见图库中，按图库顺序取最多三组。优先选择带有「摄影手记」标签的图库。没有符合条件的带标签图库时，按相同条件从其他图库选取。最近入库展示可见图库中至多四张有缩略图的素材，排除本页已展示的精选封面。没有浏览权限时只展示放映室和站点介绍。
+摄影手记从当前用户可浏览、已有有效缩略图的可见图库中，按图库顺序取最多三组。优先选择带有「摄影手记」标签的图库。没有符合条件的带标签图库时，按相同条件从其他图库选取。最近入库展示可见图库中至多十六张有缩略图的素材，排除本页已展示的精选封面。没有浏览权限时只展示放映室和站点介绍。
 
 素材库支持按图库浏览。按 `/` 聚焦搜索框，进入详情后可用左右方向键或横滑切换素材。按 Esc 先关闭大图，回到详情后再按 Esc 返回原列表。
 
@@ -68,3 +68,9 @@ php -d disable_functions= artisan media:refresh-watermarks --apply
 ```
 
 以上命令使用与队列一致的 CLI 环境，以便调用转码工具。原件只读。新图在派生目录内暂存，校验通过后仅替换内容变化的目标文件。替换以单个文件为单位，不提供四个文件的联合事务。遇到失败时排查输出中的素材编号，处理后可用相同命令重试。缩略图和预览响应要求浏览器重新验证缓存，下载响应不缓存，已下载到用户设备的副本不会自动更新。
+
+## 团队介绍维护
+
+`/about` 使用 `web/config/studio.php`，成员按数组顺序显示。替换示例职责、成员、年表和鸣谢并取得肖像发布许可后再关闭 demo 提示。缺省不展示邮箱，仅在确认公开地址后填写。图像放在站点公共目录，不要将受限素材直接放入该目录。
+
+示例物件照片经 [Lorem Picsum](https://picsum.photos/) 取得并随站点本地提供，遵循 [Unsplash 许可](https://unsplash.com/license)。按文件编号分别为 [0 · Alejandro Escamilla](https://unsplash.com/photos/yC-Yzbqy7PY)、[20 · Aleks Dorohovich](https://unsplash.com/photos/nJdwUHmaY8A)、[26 · Vadim Sherbakov](https://unsplash.com/photos/tCICLJ5ktBE)、[36 · Vadim Sherbakov](https://unsplash.com/photos/osSryggkso4)。
