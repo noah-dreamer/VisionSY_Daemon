@@ -1,5 +1,6 @@
 @extends('layouts.app')
 
+@section('no-footer', true)
 @php $displayTitle = trim((string) $resource->title) !== '' ? $resource->title : ($resource->original_name ?: '未命名作品'); @endphp
 @section('title', $displayTitle.' · 媒体库 · VisionSY')
 

@@ -1,4 +1,4 @@
-// Place the typographic lockup at the horizon, then bring it to the measured
+// Place the typographic lockup within the film composition, then bring it to the measured
 // navigation slot. All geometry is recalculated on resize, not on each scroll.
 export function brandMotion(header, film, reduced) {
     const mark = header.querySelector('.brand-flight');

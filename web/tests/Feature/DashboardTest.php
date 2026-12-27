@@ -47,6 +47,21 @@ class DashboardTest extends TestCase
             ->assertSee('请先验证邮箱');
     }
 
+    public function test_primary_navigation_has_one_selected_route_per_bar(): void
+    {
+        foreach (['/' => '首页', '/media' => '素材库', '/about' => '关于'] as $path => $label) {
+            $response = $this->get($path)->assertOk();
+            $dom = new \DOMDocument;
+            $dom->loadHTML('<?xml encoding="UTF-8">'.$response->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+            $xpath = new \DOMXPath($dom);
+            foreach (['vs-tabs', 'vs-dock'] as $bar) {
+                $active = $xpath->query('//nav[contains(@class,"'.$bar.'")]//a[@aria-current="page"]');
+                $this->assertSame(1, $active->length);
+                $this->assertSame($label, trim($active->item(0)->textContent));
+            }
+        }
+    }
+
     public function test_home_page_renders_brand(): void
     {
         $this->get('/')
