@@ -5,12 +5,12 @@
 
 @push('head')
     <meta name="intranet-probe-url" content="{{ config('visionsy.intranet_probe_url') }}">
-    <link rel="expect" blocking="render" href="#viewer-stage">
+    <link rel="expect" blocking="render" href="#viewer-ready">
     <script>
         // pagereveal can run before deferred application modules. Use the server's
         // strip order so filtered galleries and reverse history travel match.
         window.addEventListener('pagereveal', ({ viewTransition }) => {
-            const from = window.navigation?.activation?.from?.url;
+            const from = window.navigation?.activation?.from?.url || document.referrer;
             if (!viewTransition?.types || !from) return;
             const path = new URL(from).pathname;
             const source = Array.from(document.querySelectorAll('.vs-strip [data-delta]'))
@@ -78,15 +78,33 @@
     @endphp
 
     <div class="vs-viewer library-detail-page" data-nav-tone="dark">
-        <header class="viewer-bar viewer-glass">
-            <a href="{{ $returnTo }}" class="viewer-icon" data-media-library-back aria-label="返回浏览结果" title="返回浏览结果 (Esc)">
+        <header class="viewer-head">
+            <a href="{{ $returnTo }}" class="viewer-icon viewer-glass" data-media-library-back aria-label="返回浏览结果" title="返回浏览结果 (Esc)">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5 3 12l7 7M3 12h18"/></svg>
             </a>
             <div class="viewer-heading">
                 <h1 title="{{ $displayTitle }}">{{ $displayTitle }}</h1>
-                <p title="{{ $uploaderName ?? '未记录' }}">供稿人 <span>{{ $uploaderName ?? '未记录' }}</span></p>
+                @if ($attribution !== null)
+                    <p title="{{ $attribution['value'] }}">{{ $attribution['value'] }}</p>
+                @elseif ($galleryVisible)
+                    <p title="{{ $gallery->name }}">{{ $gallery->name }}</p>
+                @endif
             </div>
+        </header>
 
+        @if (! $hasAuthorizedPreview && $resource->has_thumb)
+            <p class="viewer-message">
+                @guest
+                    <a href="{{ route('login', $loginContext) }}">登录查看高清带水印预览</a>
+                @else
+                    {{ $canPreview ? '暂时没有可用高清预览，请稍后刷新。' : '当前账号无高清预览权限，请联系管理员。' }}
+                @endguest
+            </p>
+        @elseif ($hasAuthorizedPreview && $isVideo)
+            <p class="viewer-message">视频预览帧 @if ($duration) · {{ $duration }} @endif</p>
+        @endif
+
+        <div class="viewer-bar viewer-glass" role="group" aria-label="查看与下载">
             @if ($showLightbox)
                 <button type="button" class="viewer-icon" data-lightbox-open hidden aria-label="查看大图" title="查看大图">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5M7.5 10.5h6m-3-3v6"/></svg>
@@ -384,7 +402,7 @@
                     <path d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5"/>
                 </svg>
             </button>
-        </header>
+        </div>
 
         <section id="viewer-stage" class="viewer-stage" aria-label="素材预览">
             <div class="library-stage__frame"
@@ -407,19 +425,8 @@
                         @endif
                     </div>
                 @endif
+                <p role="status" class="viewer-error" hidden>图片加载失败，<a href="{{ request()->fullUrl() }}">重新加载</a></p>
             </div>
-
-            @if (! $hasAuthorizedPreview && $resource->has_thumb)
-                <p class="viewer-message">
-                    @guest
-                        <a href="{{ route('login', $loginContext) }}">登录后可查看高清带水印预览。</a>
-                    @else
-                        {{ $canPreview ? '暂时没有可用高清预览，请稍后刷新。' : '当前账号无高清预览权限，请联系管理员。' }}
-                    @endguest
-                </p>
-            @elseif ($hasAuthorizedPreview && $isVideo)
-                <p class="viewer-message">视频预览帧 @if ($duration) · {{ $duration }} @endif</p>
-            @endif
 
             @if (count($strip ?? []) > 1)
                 @foreach ($strip as $item)
@@ -445,6 +452,7 @@
                 </nav>
             @endif
         </section>
+        <span id="viewer-ready" hidden></span>
 
         @if ($showLightbox)
             <dialog id="media-lightbox" class="library-lightbox" aria-labelledby="media-lightbox-title">

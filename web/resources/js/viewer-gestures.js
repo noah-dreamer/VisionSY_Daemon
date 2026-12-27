@@ -14,12 +14,18 @@ export function initViewerGestures(viewer, step) {
     function draw() {
         if (!image) return;
         const surface = image.parentElement;
+        if (scale === 1) {
+            x = y = 0;
+            surface.classList.remove('is-zoomed');
+            image.style.transform = '';
+            return;
+        }
         const maxX = Math.max(0, (image.offsetWidth * scale - surface.clientWidth) / 2);
         const maxY = Math.max(0, (image.offsetHeight * scale - surface.clientHeight) / 2);
         x = clamp(x, -maxX, maxX);
         y = clamp(y, -maxY, maxY);
-        surface.classList.toggle('is-zoomed', scale > 1);
-        image.style.transform = scale === 1 ? '' : `translate(${x}px, ${y}px) scale(${scale})`;
+        surface.classList.add('is-zoomed');
+        image.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
     }
 
     function fit() {
@@ -27,7 +33,9 @@ export function initViewerGestures(viewer, step) {
         const surface = image.parentElement;
         // Keep the element's bounds equal to the visible pixels, including portrait frames.
         const width = surface.clientHeight * image.naturalWidth / image.naturalHeight;
-        image.style.width = Math.min(surface.clientWidth, width) + 'px';
+        // Percentage sizing follows an interruptible side-panel resize without
+        // forcing a layout read after each frame of the transition.
+        image.style.width = `min(100%, ${width}px)`;
         draw();
     }
 
