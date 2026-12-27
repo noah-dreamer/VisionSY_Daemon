@@ -17,7 +17,7 @@
 @endphp
 <header class="collection-heading">
     @if ($album)
-        <a class="tool" href="{{ route('media.index', ['view'=>'galleries']) }}" aria-label="返回图库列表"><x-symbol name="back"/></a>
+        <a class="tool" @if(request('origin')==='featured') data-featured-back="{{ $album->id }}" href="{{ route('home') }}" aria-label="返回图库精选" @else href="{{ route('media.index', ['view'=>'galleries']) }}" aria-label="返回图库列表" @endif><x-symbol name="back"/></a>
         <h1>{{ $album->name }}</h1>
         <details class="album-info" data-floating>
             <summary class="tool" aria-label="图库信息" title="图库信息"><x-symbol name="info"/></summary>
@@ -48,6 +48,7 @@
         @if(!$album && request()->routeIs('media.index'))
             <input type="hidden" name="view" value="{{ $isGalleries ? 'galleries' : 'photos' }}">
         @endif
+        @if($album && request('origin')==='featured')<input type="hidden" name="origin" value="featured">@endif
         @if($mine)<input type="hidden" name="mine" value="1">@endif
         @if($showingArchived)
             <input type="hidden" name="status" value="archived">

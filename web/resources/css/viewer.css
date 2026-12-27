@@ -363,3 +363,39 @@ body:has(.vs-viewer) #main { padding: 0; }
     .vs-viewer, .vs-viewer *, .vs-viewer ::details-content { transition: none !important; }
     .vs-viewer .library-stage__frame::after { animation: none !important; }
 }
+
+/* Keep the photograph in its own shared layer. Hand off all chrome through
+   a neutral background, with no time at which both sets of labels are visible. */
+@media(prefers-reduced-motion:no-preference){
+    :root:active-view-transition-type(viewer-open,photo-return)::view-transition{background:#141413}
+    :root:active-view-transition-type(viewer-open,photo-return)::view-transition-old(root){
+        animation:outer-exit 110ms ease-out both;mix-blend-mode:normal
+    }
+    :root:active-view-transition-type(viewer-open,photo-return)::view-transition-new(root){
+        animation:outer-enter 190ms 115ms ease-out both;mix-blend-mode:normal
+    }
+    :root:active-view-transition-type(photo-return)::view-transition-new(route-bar),
+    :root:active-view-transition-type(photo-return)::view-transition-new(route-dock){
+        animation:outer-enter 180ms 145ms ease-out both
+    }
+    :root:active-view-transition-type(viewer-open)::view-transition-new(.viewer-photo){
+        animation:outer-enter 180ms 160ms ease both
+    }
+    :root:active-view-transition-type(viewer-open)::view-transition-old(.viewer-photo){
+        animation:outer-exit 165ms 175ms ease both
+    }
+}
+@keyframes outer-exit{to{opacity:0}}
+@keyframes outer-enter{from{opacity:0}}
+[data-pointer-return]:focus-visible{outline:none!important;box-shadow:none!important}
+.home-latest img{view-transition-class:viewer-photo}
+
+/* In short landscape windows reclaim the filmstrip's height for the photo. */
+@media(min-width:681px) and (max-height:480px){
+    .vs-viewer .viewer-stage:has(.vs-strip){grid-template-columns:minmax(0,1fr) 72px}
+    .vs-viewer .vs-strip{
+        grid-area:1/2;flex-direction:column;align-self:stretch;
+        overflow:auto;min-height:0;max-height:100%;max-width:70px;margin-right:8px;
+    }
+    .vs-viewer .vs-strip a{width:46px;flex-basis:44px}
+}

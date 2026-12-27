@@ -8,8 +8,10 @@ function initStrip(viewer, signal) {
 
     const current = strip.querySelector('[aria-current]');
     const center = () => {
-        const offset = current.getBoundingClientRect().left - strip.getBoundingClientRect().left;
-        strip.scrollLeft += offset - (strip.clientWidth - current.clientWidth) / 2 - strip.clientLeft;
+        const focus = current.getBoundingClientRect();
+        const bounds = strip.getBoundingClientRect();
+        strip.scrollLeft += focus.left - bounds.left - (strip.clientWidth - current.clientWidth) / 2 - strip.clientLeft;
+        strip.scrollTop += focus.top - bounds.top - (strip.clientHeight - current.clientHeight) / 2 - strip.clientTop;
     };
     const observer = new ResizeObserver(center);
     observer.observe(strip);
@@ -17,7 +19,7 @@ function initStrip(viewer, signal) {
     center();
     current.addEventListener('click', e => e.preventDefault());
     strip.addEventListener('wheel', e => {
-        if (e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+        if (strip.scrollHeight > strip.clientHeight || e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
         e.preventDefault();
         strip.scrollLeft += e.deltaY;
     }, { passive: false });

@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\MediaResource;
 use App\Models\User;
+use App\Services\Media\GalleryCoverService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
 
@@ -49,6 +50,20 @@ final class LibrarySelection
         $gallery = preg_match('~/galleries/(\d+)$~', $path, $m) ? (int) $m[1] : null;
         if ($gallery && ($gallery !== (int) $current->gallery_id || ! $current->gallery?->is_visible)) {
             return [];
+        }
+        if (! $gallery && $filters === ['view' => 'photos', 'origin' => 'recent']) {
+            $rows = HomeCollection::load(app(GalleryCoverService::class))['latest'];
+            $index = $rows->search(fn ($row) => $row->is($current));
+            if ($index === false) {
+                return [];
+            }
+
+            return $rows->map(fn ($row, $i) => [
+                'url' => route('media.show', ['resource' => $row, 'return_to' => $url]),
+                'title' => $row->title,
+                'thumb' => route('media.thumb', $row),
+                'delta' => $i - $index,
+            ])->all();
         }
         $start = ($page - 1) * self::PAGE_SIZE;
         $offset = max(0, $start - 1);

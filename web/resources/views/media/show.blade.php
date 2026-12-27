@@ -5,12 +5,20 @@
 
 @push('head')
     <meta name="intranet-probe-url" content="{{ config('visionsy.intranet_probe_url') }}">
+    <script>
+        addEventListener('pagereveal', ({viewTransition}) => {
+            if (!viewTransition) return;
+            viewTransition.ready.catch(() => {});
+            viewTransition.types?.add('viewer-open');
+        });
+    </script>
     <link rel="expect" blocking="render" href="#viewer-ready">
 @endpush
 
 @section('content')
     @php
         $returnTo = $returnTo ?? \App\Support\LibraryNavigation::returnUrl(null);
+        $fromRecent = $returnTo === route('media.index', ['view'=>'photos', 'origin'=>'recent'], false);
         $loginContext = ['media_id' => $resource->id, 'return_to' => $returnTo];
         $facts = \App\Support\MediaFacts::from($resource);
         $gallery = $resource->gallery;
@@ -66,7 +74,7 @@
 
     <div class="vs-viewer library-detail-page" data-nav-tone="dark">
         <header class="viewer-head">
-            <a href="{{ $returnTo }}" class="viewer-icon viewer-glass" data-media-library-back aria-label="返回浏览结果" title="返回浏览结果 (Esc)">
+            <a href="{{ $fromRecent ? route('home', [], false) : $returnTo }}" class="viewer-icon viewer-glass" data-media-library-back aria-label="返回浏览结果" title="返回浏览结果 (Esc)">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5 3 12l7 7M3 12h18"/></svg>
             </a>
             <div class="viewer-heading">

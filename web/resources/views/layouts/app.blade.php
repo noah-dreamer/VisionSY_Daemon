@@ -8,7 +8,7 @@
     <link rel="icon" href="{{ asset('images/brand/favicon.ico') }}?v=1" sizes="any">
     <title>@yield('title', 'VisionSY · 校园媒体资产管理系统')</title>
     @stack('head')
-    @if (request()->routeIs('media.index', 'media.galleries.*'))
+    @if (request()->routeIs('media.index', 'media.galleries.*', 'home'))
         <link rel="expect" blocking="render" href="#collection-ready">
         <script>
             // Keep exactly one image in the shared transition; all other
@@ -20,7 +20,8 @@
                 const url = event.activation?.entry?.url || window.navigation?.activation?.from?.url;
                 const id = url && new URL(url).pathname.match(/\/media\/(\d+)$/)?.[1];
                 if (!id) return;
-                const image = document.querySelector('[data-media-library-resource-id="' + id + '"] [data-media-library-card-link=cover]');
+                const card = document.querySelector('[data-media-library-resource-id="' + id + '"]');
+                const image = card?.querySelector('[data-media-library-card-link=cover], img');
                 if (!image) return;
                 if (event.type === 'pagereveal') transition.types?.add('photo-return');
                 image.style.viewTransitionName = 'vs-media-' + id;
@@ -55,7 +56,7 @@
     @include('partials.navigation')
     <main id="main" class="flex flex-1 flex-col {{ request()->routeIs('home') ? '' : 'pt-16' }}">
         @yield('content')
-        @if (request()->routeIs('media.index', 'media.galleries.*'))
+        @if (request()->routeIs('media.index', 'media.galleries.*', 'home'))
             <span id="collection-ready" hidden></span>
         @endif
     </main>

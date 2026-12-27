@@ -48,7 +48,7 @@
                 </header>
                 <div class="home-albums work-rail" tabindex="0" aria-label="精选图库，可横向浏览">
                     @foreach($stories as $story)
-                        <a class="print" href="{{ route('media.galleries.show', $story) }}">
+                        <a class="print" data-featured="{{ $story->id }}" href="{{ route('media.galleries.show', ['gallery'=>$story, 'origin'=>'featured']) }}">
                             <div class="prints">
                                 @foreach(array_slice($story->cover_items, 0, 3) as $frame)
                                     <img src="{{ $frame['thumbnail_url'] }}" loading="lazy" decoding="async" alt="">
@@ -73,7 +73,10 @@
                 </header>
                 <div class="home-latest work-rail" tabindex="0" aria-label="最近入库，可横向浏览">
                     @foreach($latest as $item)
-                        <a href="{{ route('media.show', $item) }}">
+                        <a data-media-library-card data-media-library-resource-id="{{ $item->id }}"
+                           data-media-library-card-link="cover" href="{{ route('media.show', [
+                               'resource'=>$item, 'return_to'=>route('media.index', ['view'=>'photos','origin'=>'recent'], false),
+                           ]) }}">
                             <img src="{{ route('media.thumb', $item) }}" loading="lazy" alt="">
                             <strong>{{ trim((string) $item->title) !== '' ? $item->title : $item->original_name }}</strong>
                             <span>{{ $item->created_at?->format('Y.m.d') }}{{ $item->credit ? ' · 摄影 '.$item->credit : ($item->uploader ? ' · 供稿 '.$item->uploader->display_name : '') }}</span>
