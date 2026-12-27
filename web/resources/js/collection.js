@@ -86,6 +86,11 @@ export function initCollection() {
     toggle.onclick = () => expand(true);
     form.querySelector('.search-close').onclick = () => expand(false);
     dismiss();
+    let viewportWidth = innerWidth;
+    window.addEventListener('resize', () => {
+        if (viewportWidth !== innerWidth) dismiss();
+        viewportWidth = innerWidth;
+    });
     for (const popup of popups) {
         popup.addEventListener('toggle', () => {
             if (!popup.open) return;

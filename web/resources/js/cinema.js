@@ -13,6 +13,24 @@ export function initCinema() {
             open();
         }
     }
+    const rail = document.querySelector('.home-albums');
+    if (rail) {
+        const previous = document.querySelector('[data-previous-album]');
+        const next = document.querySelector('[data-next-album]');
+        const update = () => {
+            previous.hidden = next.hidden = rail.scrollWidth <= rail.clientWidth;
+            previous.disabled = rail.scrollLeft < 1;
+            next.disabled = rail.scrollLeft >= rail.scrollWidth - rail.clientWidth - 1;
+        };
+        const move = direction => rail.scrollBy({
+            left: direction * rail.firstElementChild.offsetWidth,
+            behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+        });
+        previous.onclick = () => move(-1);
+        next.onclick = () => move(1);
+        rail.addEventListener('scroll', update, {passive:true});
+        new ResizeObserver(update).observe(rail);
+    }
     const stage = document.querySelector('.cinema');
     if (!stage) return;
     const films = [...stage.querySelectorAll('video')];
@@ -83,7 +101,7 @@ export function initCinema() {
     document.addEventListener('visibilitychange', sync);
     reduced.onchange = () => { if (reduced.matches) { paused = true; sync(); } };
     new IntersectionObserver(([entry]) => {
-        visible = entry.isIntersecting;
+        visible = entry.isIntersecting && entry.intersectionRatio >= .15;
         sync();
-    }).observe(stage);
+    }, {threshold:[0,.15]}).observe(stage);
 }

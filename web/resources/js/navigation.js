@@ -135,14 +135,30 @@ export function initNavigation() {
     select(active);
     addEventListener('pageshow', e => { if (e.persisted) select(section()); });
     const dock = document.querySelector('.vs-dock');
+    const caption = film?.querySelector('.cinema-caption');
     const updateBrand = brandMotion(top, film, reduce);
+    const headings = [...document.querySelectorAll('.home-heading,.collection-heading,.collection-tools')];
     let frame = 0;
     function tone() {
         frame = 0;
         const edge = film?.getBoundingClientRect().bottom ?? 0;
         const selected = section();
+        const space = caption ? caption.getBoundingClientRect().top - top.getBoundingClientRect().bottom : 0;
+        const bottom = top.getBoundingClientRect().bottom;
+        const headingOffsets = headings.map(el => el.getBoundingClientRect().top - bottom);
         const topEdge = top.offsetTop + top.offsetHeight / 2;
         const dockEdge = dock.getBoundingClientRect().top + dock.offsetHeight / 2;
+        if (caption) {
+            const opacity = Math.min(1, Math.max(0, (space - 14) / 80));
+            film.style.setProperty('--controls', opacity);
+            film.classList.toggle('controls-away', opacity === 0);
+        }
+        // Keep scrolled tools out of the hit area of fixed navigation.
+        headings.forEach((el, i) => {
+            const gap = headingOffsets[i];
+            el.classList.toggle('under-nav', gap <= 0);
+            el.style.setProperty('--header-clearance', Math.max(0, Math.min(1, gap / 10)));
+        });
         top.classList.toggle('over-film', edge > topEdge);
         top.classList.toggle('scrolled', scrollY > 12);
         dock.classList.toggle('over-film', edge > dockEdge);

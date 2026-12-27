@@ -47,7 +47,11 @@
             <section aria-labelledby="albums">
                 <header class="home-heading">
                     <h2 id="albums">图库精选</h2>
-                    <a href="{{ route('media.index', ['view'=>'galleries']) }}">全部图库 <x-symbol name="arrow"/></a>
+                    <div class="album-tools">
+                        <button type="button" aria-label="上一组图库" data-previous-album hidden><x-symbol name="prev"/></button>
+                        <button type="button" aria-label="下一组图库" data-next-album hidden><x-symbol name="next"/></button>
+                        <a href="{{ route('media.index', ['view'=>'galleries']) }}">全部图库 <x-symbol name="arrow"/></a>
+                    </div>
                 </header>
                 <div class="home-albums" tabindex="0" aria-label="精选图库，可横向浏览">
                     @foreach($stories as $story)

@@ -3,9 +3,10 @@
 export function brandMotion(header, film, reduced) {
     const mark = header.querySelector('.brand-flight');
     if (!mark || !film) return () => {};
+    if (navigator.deviceMemory <= 2 || navigator.hardwareConcurrency <= 2) mark.classList.add('flat-reflection');
     const slot = header.querySelector('.nav-word');
     const echo = header.querySelector('.brand-echo');
-    let dx, dy, scale, distance, heroWidth, initial;
+    let dx, dy, scale, distance, initial;
     const smooth = t => t * t * (3 - 2 * t);
 
     function measure() {
@@ -21,15 +22,14 @@ export function brandMotion(header, film, reduced) {
         initial = baseline - bar.top;
         scale = end.width / width;
         distance = Math.max(1, initial - dy);
-        heroWidth = width;
-        mark.style.width = heroWidth + 'px';
+        mark.style.width = width + 'px';
         update();
     }
     function update() {
         const y = Math.max(0, scrollY);
         const t = Math.min(1, y / distance);
         const p = smooth(t);
-        const atRest = t === 1 || (reduced.matches && t > .62);
+        const atRest = t === 1 || (reduced.matches && t > .5);
         header.classList.toggle('arrived', atRest);
         header.classList.toggle('in-flight', !reduced.matches && t > .34);
         if (atRest) return;

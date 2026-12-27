@@ -22,7 +22,7 @@
     background:#fafaf9d9;box-shadow:0 1px 8px #0001;
     -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)
 }
-.vs-top.over-film.scrolled .vs-brand{background:#0003}
+.vs-top.over-film.scrolled:not(.in-flight) .vs-brand,.vs-top.over-film.scrolled.arrived .vs-brand{background:#0003}
 .vs-tabs,.vs-account,.vs-dock,.film-controls {
     --tint:rgb(249 249 247/.76);
     --ink-glass:#181818;
@@ -42,7 +42,7 @@
     --tint:rgb(18 16 14/.32);--ink-glass:white;--rim:#ffffffe0;--dim:#ffffff29;
     --selection:rgb(255 255 255/.19);text-shadow:0 1px 4px #0006;
 }
-.vs-top.over-film.scrolled :is(.vs-tabs,.vs-account){--tint:#10101066}
+.vs-top.over-film.scrolled :is(.vs-tabs,.vs-account){--tint:#10101077}
 .vs-tabs{position:absolute;left:50%;transform:translateX(-50%);gap:4px;padding:2px 6px}
 .vs-account{padding:1px 3px}
 .vs-tabs a,.vs-account a{font-size:14px;font-weight:540;padding-inline:21px}
@@ -82,3 +82,7 @@ html:not(.js) .vs-tabs [aria-current]{font-weight:750;text-decoration:underline}
 @media(prefers-reduced-transparency:reduce){
     .vs-top :is(.vs-tabs,.vs-account),.vs-dock,.film-controls{background:#fafaf9;color:#171717;text-shadow:none;backdrop-filter:none!important}
 }
+
+:is(.home-heading,.collection-heading,.collection-tools):not(:focus-within){opacity:var(--header-clearance,1)}
+.under-nav:not(:focus-within){pointer-events:none}
+.vs-top.over-film.in-flight:not(.arrived) .vs-brand{clip-path:inset(0 calc(100% - 48px) 0 0)}

@@ -68,7 +68,7 @@
                             <x-library.gallery-card :gallery="$gallery" />
                         @endforeach
                     </div>
-                    <div class="library-pagination">{{ $galleries->links() }}</div>
+                    <x-library.pagination :items="$galleries"/>
                 @endif
             @else
 
@@ -145,7 +145,7 @@
                             />
                         @endforeach
                     </div>
-                    <div class="library-pagination">{{ $resources->links() }}</div>
+                    <x-library.pagination :items="$resources"/>
                 @endif
 
                 @guest

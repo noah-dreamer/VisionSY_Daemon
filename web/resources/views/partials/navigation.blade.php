@@ -41,7 +41,7 @@
     @foreach($destinations as $i => [$url, $label, $path])
         <a href="{{ $url }}" @if($active === $i) aria-current="page" @endif>
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="{{ $path }}"/></svg>
-            {{ $i === 2 ? '关于' : $label }}
+            {{ $label }}
         </a>
     @endforeach
 </nav>

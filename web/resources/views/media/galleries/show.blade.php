@@ -82,7 +82,7 @@
                         />
                     @endforeach
                 </div>
-                <div class="library-pagination">{{ $resources->links() }}</div>
+                <x-library.pagination :items="$resources"/>
             @endif
         </section>
     </div>
