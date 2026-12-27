@@ -41,12 +41,12 @@
                 <header class="home-heading">
                     <h2 id="albums">图库精选</h2>
                     <div class="album-tools">
-                        <button type="button" aria-label="上一组图库" data-previous-album hidden><x-symbol name="prev"/></button>
-                        <button type="button" aria-label="下一组图库" data-next-album hidden><x-symbol name="next"/></button>
+                        <button type="button" aria-label="上一组图库" data-rail-prev hidden><x-symbol name="prev"/></button>
+                        <button type="button" aria-label="下一组图库" data-rail-next hidden><x-symbol name="next"/></button>
                         <a href="{{ route('media.index', ['view'=>'galleries']) }}">全部图库 <x-symbol name="arrow"/></a>
                     </div>
                 </header>
-                <div class="home-albums" tabindex="0" aria-label="精选图库，可横向浏览">
+                <div class="home-albums work-rail" tabindex="0" aria-label="精选图库，可横向浏览">
                     @foreach($stories as $story)
                         <a class="print" href="{{ route('media.galleries.show', $story) }}">
                             <div class="prints">
@@ -65,9 +65,13 @@
             <section aria-labelledby="latest">
                 <header class="home-heading">
                     <h2 id="latest">最近入库</h2>
-                    <a href="{{ route('media.index',['view'=>'photos']) }}">全部素材 <x-symbol name="arrow"/></a>
+                    <div class="album-tools">
+                        <button type="button" aria-label="上一组素材" data-rail-prev hidden><x-symbol name="prev"/></button>
+                        <button type="button" aria-label="下一组素材" data-rail-next hidden><x-symbol name="next"/></button>
+                        <a href="{{ route('media.index',['view'=>'photos']) }}">全部素材 <x-symbol name="arrow"/></a>
+                    </div>
                 </header>
-                <div class="home-latest">
+                <div class="home-latest work-rail" tabindex="0" aria-label="最近入库，可横向浏览">
                     @foreach($latest as $item)
                         <a href="{{ route('media.show', $item) }}">
                             <img src="{{ route('media.thumb', $item) }}" loading="lazy" alt="">
@@ -78,40 +82,11 @@
                 </div>
             </section>
         @endif
-        <section id="guide" aria-labelledby="guide-heading">
-            <div class="closing-row">
-                <div>
-                    <img src="{{ asset('images/brand/ssyzx-dark.png') }}" alt="湖北省武昌实验中学" loading="lazy">
-                    <h2 id="guide-heading">校园影像库</h2>
-                </div>
-                <div class="closing-actions">
-                <button class="guide-open" type="button" aria-haspopup="dialog" data-guide-open>使用指南</button>
-                @guest
-                    <a class="contribute" href="{{ route('login') }}">登录投稿 <x-symbol name="arrow"/></a>
-                @else
-                    @can('create', App\Models\MediaResource::class)
-                        <a class="contribute" href="{{ route('media.create') }}">上传作品 <x-symbol name="arrow"/></a>
-                    @else
-                        <a class="contribute" href="{{ route('dashboard') }}">查看我的权限 <x-symbol name="arrow"/></a>
-                    @endcan
-                @endguest
-                @if($latest->isEmpty())
-                    <a class="contribute" href="{{ route('media.index',['view'=>'photos']) }}">浏览素材库 <x-symbol name="arrow"/></a>
-                @endif
-                </div>
-            </div>
-            <div class="closing-mark" aria-label="VisionSY"><x-wordmark/></div>
-            <dialog class="guide-list" aria-labelledby="guide-title">
-                <header>
-                    <h2 id="guide-title">使用指南</h2>
-                    <form method="dialog"><button aria-label="关闭指南"><x-symbol name="close"/></button></form>
-                </header>
-                <p>VisionSY 是湖北省武昌实验中学的校园影像库。</p>
-                <details><summary>如何找到活动照片？</summary><p>在素材库按图库浏览，或搜索活动名称、素材标题、署名和拍摄日期。电脑上可按 / 搜索，用左右方向键切换作品。</p></details>
-                <details><summary>如何完成校园网激活？</summary><p>注册后完成邮箱验证，再连接校园网登录。在个人中心可以重新检测网络和查看账号状态。</p></details>
-                <details><summary>分级下载有哪些版本？</summary><p>打开作品，点击下载查看当前账号可用的版本。原件和水印版本的权限与每日额度由用户组决定。</p></details>
-                <details><summary>怎样投稿和修改信息？</summary><p>请联系学校宣传部或素材库管理员开通投稿权限。开通后，素材库会显示上传入口。上传后可在作品信息中修改标题、标签和署名。只有供稿账号可以修改。</p></details>
-            </dialog>
-        </section>
+        @if($stories->isEmpty() && $latest->isEmpty())
+            <section class="home-empty">
+                <h2>校园影像库</h2>
+                <a href="{{ route('media.index', ['view'=>'photos']) }}">浏览素材库</a>
+            </section>
+        @endif
     </div>
 @endsection

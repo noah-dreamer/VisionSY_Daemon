@@ -39,10 +39,6 @@ button:disabled {cursor:not-allowed}
 :focus-visible {outline:2px solid currentColor;outline-offset:3px}
 ::selection {background:#85858555}
 .vs-toast {border-radius:14px;box-shadow:var(--float)}
-.vs-foot,.vs-foot nav {display:flex;align-items:center;gap:8px 24px;flex-wrap:wrap}
-.vs-foot {justify-content:space-between;padding:18px var(--gutter);color:var(--secondary);font-size:13px}
-.vs-foot a,.vs-foot button {display:inline-flex;align-items:center;min-height:44px}
-.vs-foot :is(a,button):hover {color:var(--ink);text-decoration:underline}
 .vs-symbol {display:block;flex-shrink:0;width:21px;height:21px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:760px){:root{scroll-padding-block:76px calc(100px + env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce) {

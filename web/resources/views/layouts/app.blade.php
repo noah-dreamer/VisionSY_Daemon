@@ -33,7 +33,7 @@
     @endif
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="flex min-h-screen flex-col {{ request()->routeIs('home','media.show') ? 'vs-dark' : 'vs-member' }}">
+<body id="top" class="flex min-h-screen flex-col {{ request()->routeIs('home','media.show') ? 'vs-dark' : 'vs-member' }}">
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[80] focus:rounded focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:shadow-lift">跳转到主要内容</a>
     <svg class="fixed h-0 w-0" aria-hidden="true" focusable="false">
         <defs>
@@ -61,7 +61,7 @@
     </main>
     @hasSection('no-footer')
     @else
-        <x-site-footer />
+        <x-site-footer :latest="$latest ?? null" />
     @endif
 
     @php

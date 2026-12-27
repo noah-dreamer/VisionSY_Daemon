@@ -13,7 +13,7 @@
 .vs-brand{gap:9px;height:46px;padding:0 12px;margin-left:-12px;border-radius:24px;color:#191919;transition:background .24s,color .24s}
 .vs-brand>img:first-child{width:34px;height:36px;object-fit:contain}
 .nav-word{display:block;width:93px}
-.nav-word svg,.brand-flight svg,.closing-mark svg{display:block;width:100%;height:auto}
+.nav-word svg,.brand-flight svg{display:block;width:100%;height:auto}
 .nav-school{position:absolute;left:54px;width:106px;height:28px;object-fit:contain;opacity:0;transition:opacity .18s}
 .vs-top:has(.brand-flight):not(.arrived) .nav-word{visibility:hidden}
 .vs-top:has(.brand-flight):not(.in-flight):not(.arrived) .nav-school{opacity:1}

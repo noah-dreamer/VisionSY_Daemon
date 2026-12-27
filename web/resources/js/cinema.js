@@ -1,36 +1,61 @@
+// Native horizontal scrolling remains available with or without these controls.
+function bindRail(rail) {
+    const section = rail.closest('section');
+    const previous = section.querySelector('[data-rail-prev]');
+    const next = section.querySelector('[data-rail-next]');
+    const stops = () => {
+        const offset = rail.firstElementChild.getBoundingClientRect().left;
+        return [...rail.children].map(item => item.getBoundingClientRect().left - offset);
+    };
+    const update = () => {
+        const end = rail.scrollWidth - rail.clientWidth;
+        previous.hidden = next.hidden = end <= 1;
+        previous.disabled = rail.scrollLeft < 1;
+        next.disabled = rail.scrollLeft >= end - 1;
+    };
+    function move(forward) {
+        const points = stops();
+        const left = forward ? points.find(x => x > rail.scrollLeft + 2)
+            : points.reverse().find(x => x < rail.scrollLeft - 2);
+        rail.scrollTo({left: left ?? (forward ? rail.scrollWidth : 0),
+            behavior:matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth'});
+    }
+    previous.onclick = () => move(false);
+    next.onclick = () => move(true);
+    rail.addEventListener('keydown', event => {
+        if (!['ArrowLeft','ArrowRight'].includes(event.key)) return;
+        event.preventDefault();
+        if (event.target === rail) move(event.key === 'ArrowRight');
+        else {
+            const link = event.target.closest('a');
+            const item = event.key === 'ArrowRight' ? link?.nextElementSibling : link?.previousElementSibling;
+            item?.focus();
+        }
+    });
+    rail.addEventListener('scroll', update, {passive:true});
+    new ResizeObserver(update).observe(rail);
+    update();
+}
+
 export function initCinema() {
-    const guide = document.querySelector(".guide-list");
+    const guide = document.querySelector('.guide-list');
     if (guide) {
         const open = () => guide.showModal();
-        document.querySelector("[data-guide-open]").addEventListener("click", open);
-        guide.addEventListener("click", e => {
+        document.querySelectorAll('[data-guide-open]').forEach(el => el.addEventListener('click', open));
+        guide.addEventListener('click', e => {
             const box = guide.getBoundingClientRect();
             if (e.target === guide && (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom)) guide.close();
         });
-        if (location.hash === "#help") {
-            history.replaceState(null, "", "#guide");
-            document.getElementById("guide").scrollIntoView();
-            open();
+        function legacyAnchor() {
+            if (location.hash === '#help' || location.hash === '#guide') {
+                history.replaceState(history.state, '', location.pathname + location.search);
+                open();
+            }
         }
+        addEventListener('hashchange', legacyAnchor);
+        legacyAnchor();
     }
-    const rail = document.querySelector('.home-albums');
-    if (rail) {
-        const previous = document.querySelector('[data-previous-album]');
-        const next = document.querySelector('[data-next-album]');
-        const update = () => {
-            previous.hidden = next.hidden = rail.scrollWidth <= rail.clientWidth;
-            previous.disabled = rail.scrollLeft < 1;
-            next.disabled = rail.scrollLeft >= rail.scrollWidth - rail.clientWidth - 1;
-        };
-        const move = direction => rail.scrollBy({
-            left: direction * rail.firstElementChild.offsetWidth,
-            behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-        });
-        previous.onclick = () => move(-1);
-        next.onclick = () => move(1);
-        rail.addEventListener('scroll', update, {passive:true});
-        new ResizeObserver(update).observe(rail);
-    }
+    document.querySelectorAll('.work-rail').forEach(bindRail);
     const stage = document.querySelector('.cinema');
     if (!stage) return;
     const films = [...stage.querySelectorAll('video')];

@@ -82,6 +82,7 @@
             <p class="account-note">{{ $user->email }}</p>
         </div>
         <a class="account-button account-outline" href="{{ route('settings.index') }}">账号设置</a>
+        <form method="POST" action="{{ route('logout') }}">@csrf<button class="account-link">退出登录</button></form>
     </header>
 
     @if ($statusValue !== 'active')
