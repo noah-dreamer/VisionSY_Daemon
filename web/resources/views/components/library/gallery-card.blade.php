@@ -29,7 +29,7 @@
 
 <article class="library-gallery-card" aria-labelledby="{{ $titleId }}">
     <a href="{{ $galleryUrl }}"
-       class="library-gallery-card__media"
+       class="library-gallery-card__media" data-covers="{{ $coverCount }}"
        aria-label="{{ $gallery->name }}，{{ (int) $gallery->media_resources_count }} 项素材">
         @if ($coverCount >= 4)
             {{-- 至少 4 张可用缩略图时使用 四图拼版。 --}}
@@ -51,14 +51,18 @@
                  class="library-gallery-card__image">
         @else
             <span class="library-gallery-card__empty">
-                <span class="library-gallery-card__empty-rule" aria-hidden="true"></span>
-                <span class="library-media-label library-media-label--muted">暂无可用封面</span>
+                <svg viewBox="0 0 80 62" width="76" height="60" fill="none" aria-hidden="true">
+                    <path d="M9 11a3 3 0 0 1 3-3h20l8 8h28a3 3 0 0 1 3 3v35H9Z" fill="#cfcfca"/>
+                    <path d="m16 20 45-6 4 31-45 6Z" fill="#ecece9" stroke="#bdbdb8"/>
+                    <path d="M5 25h70l-4 28a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3Z" fill="#f9f9f6" stroke="#bdbdb8"/>
+                    <path d="M32 40h16" stroke="#989893" stroke-width="2"/>
+                </svg>
+                <span>{{ $gallery->media_resources_count ? '暂无可用封面' : '空图库' }}</span>
+                @if(!$gallery->media_resources_count)<span class="sr-only">暂无可用封面</span>@endif
             </span>
         @endif
 
-        <span class="library-media-label library-gallery-card__count">
-            {{ (int) $gallery->media_resources_count }} 项素材
-        </span>
+
 
         @if ($showScanStatus && $gallery->scan_status !== 'completed')
             <span class="library-media-label library-media-label--scan library-media-label--right">
@@ -85,6 +89,7 @@
                title="{{ $gallery->name }}">
                 {{ $gallery->name }}
             </a>
+            <span class="album-count">{{ (int) $gallery->media_resources_count }} 项</span>
         </h3>
 
         @if ($gallery->description)

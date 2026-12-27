@@ -15,13 +15,14 @@
     if ($byShot) $statusQuery['sort'] = 'shot';
     if (!empty($type)) $statusQuery['type'] = $type;
 @endphp
-<header class="collection-heading">
+<header class="collection-heading{{ $album ? ' album-heading' : '' }}">
     @if ($album)
         <a class="tool" @if(request('origin')==='featured') data-featured-back="{{ $album->id }}" href="{{ route('home') }}" aria-label="返回图库精选" @else href="{{ route('media.index', ['view'=>'galleries']) }}" aria-label="返回图库列表" @endif><x-symbol name="back"/></a>
         <h1>{{ $album->name }}</h1>
         <details class="album-info" data-floating>
             <summary class="tool" aria-label="图库信息" title="图库信息"><x-symbol name="info"/></summary>
             <div class="filter-sheet">
+                <strong>{{ $album->name }}</strong>
                 @include('media.galleries._info', ['gallery'=>$album])
             </div>
         </details>
@@ -42,7 +43,7 @@
             <a href="{{ $galleryUrl }}" @if($isGalleries) aria-current="page" @endif>按图库浏览</a>
         </nav>
     @else
-        <span class="album-label">图库内素材</span>
+        <span class="album-label">当前图库</span>
     @endif
     <form action="{{ $action }}" method="get" class="library-search" role="search" data-library-search-form>
         @if(!$album && request()->routeIs('media.index'))
@@ -57,7 +58,7 @@
         <div class="search-box" id="search-box">
             <input type="search" name="q" value="{{ $keyword }}" maxlength="200" data-library-search-input
                 aria-label="{{ $isGalleries ? '搜索图库' : '搜索素材' }}"
-                placeholder="{{ $isGalleries ? '搜索图库或标签' : '搜索标题、署名、标签' }}">
+                placeholder="{{ $isGalleries ? '搜索图库或标签' : ($album ? '搜索本图库' : '搜索标题、署名、标签') }}">
             <button type="submit" class="tool" aria-label="搜索"><x-symbol name="search"/></button>
             <kbd>/</kbd>
             <button type="button" class="tool search-close" aria-label="收起搜索"><x-symbol name="close"/></button>
