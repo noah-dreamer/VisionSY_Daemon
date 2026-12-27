@@ -55,3 +55,16 @@ node deploy/docker/test.mjs --daemon-container visionsy-split-test-daemon-1
 ## 许可证与配置
 
 根目录尚未提供 LICENSE，发布授权前需确定代码及品牌、素材各自的许可范围。实际 `.env`、管理密钥、备份和运行数据不进入 Git。
+
+## 放映与水印维护
+
+片单中的 `reflection` 决定是否显示字标倒影。只在画面适合时启用，例如水面位于画面下方的作品。字标独立于照片角标，照片始终使用 `public/images/brand/logo.png` 的原色图形。叠加文字根据落点的明暗选择颜色。
+
+更新渲染器后，可在 Daemon 容器的 `/app` 下刷新旧的中小图、水印 JPEG 及 PNG。操作前备份派生目录，避开扫描、上传处理和删除任务。先运行只读检查，核对目标，再执行实际替换。可用多个 `--id=数字` 指定素材，不传 ID 时覆盖所有满足条件的记录。
+
+```sh
+php -d disable_functions= artisan media:refresh-watermarks
+php -d disable_functions= artisan media:refresh-watermarks --apply
+```
+
+以上命令使用与队列一致的 CLI 环境，以便调用转码工具。原件只读。新图在派生目录内暂存，校验通过后仅替换内容变化的目标文件。替换以单个文件为单位，不提供四个文件的联合事务。遇到失败时排查输出中的素材编号，处理后可用相同命令重试。缩略图和预览响应要求浏览器重新验证缓存，下载响应不缓存，已下载到用户设备的副本不会自动更新。
