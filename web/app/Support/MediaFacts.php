@@ -223,14 +223,6 @@ final class MediaFacts
     }
 
     /**
-     * 活动地点（人工补录）。
-     */
-    public function venue(): ?string
-    {
-        return $this->cleanDisplay($this->resource->venue);
-    }
-
-    /**
      * 详情页最终展示的署名：人工署名优先，缺失时才回退到文件内作者。
      *
      * @return array{value: string, note: string}|null

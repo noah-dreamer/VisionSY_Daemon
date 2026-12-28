@@ -3,6 +3,7 @@
 namespace App\Services\Media;
 
 use App\Enums\MediaType;
+use App\Support\MediaLocationFilter;
 use DateTimeImmutable;
 use DateTimeZone;
 use Symfony\Component\Process\Process;
@@ -20,9 +21,9 @@ use Throwable;
  *     时长、分辨率、编码、码率、容器标签等。
  *
  * 返回结构：
- *   'all'   => 全部标签（分组的关联数组，直接展示在素材详情页"全部元数据"）
+ *   'all'   => 移除定位字段后的分组标签
  *   'quick' => 提炼字段：taken_at / camera / lens / exposure / iso /
- *              focal_length / gps / duration_seconds / video_codec / frame_rate …
+ *              focal_length / duration_seconds / video_codec / frame_rate …
  */
 class MediaMetadataService
 {
@@ -38,7 +39,7 @@ class MediaMetadataService
                 ? $this->viaPhpExif($absolutePath)
                 : $this->viaGetId3($absolutePath));
 
-        $all = $this->sanitize($all ?? []);
+        $all = MediaLocationFilter::strip($this->sanitize($all ?? []));
 
         return [
             'all' => $this->capSize($all),
@@ -218,11 +219,6 @@ class MediaMetadataService
             }
         }
 
-        $lat = $get(['*.GPSLatitude']);
-        $lng = $get(['*.GPSLongitude']);
-        if (is_numeric($lat) && is_numeric($lng)) {
-            $quick['gps'] = round((float) $lat, 6).', '.round((float) $lng, 6);
-        }
 
         if ($type !== MediaType::Image) {
             if (($d = $get(['File.Duration', '*.Duration', '*.MediaDuration'])) !== null && is_numeric($d)) {

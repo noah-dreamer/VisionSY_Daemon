@@ -8,9 +8,10 @@
     $hintId = $name.'-hint';
     $errorId = $name.'-server-error';
 
+    $tagError = $errors->first($name) ?: $errors->first($name.'.*');
     if (is_array($value)) {
-        $tagValues = array_values($value);
-        $fallbackValue = implode(', ', $value);
+        $tagValues = array_values(array_filter($value, 'is_string'));
+        $fallbackValue = implode(', ', $tagValues);
         $encodedTagValues = json_encode($tagValues, JSON_UNESCAPED_UNICODE);
     } else {
         $tagValues = null;
@@ -32,7 +33,7 @@
         @if ($tagValues !== null)
             data-tag-values="{{ $encodedTagValues }}"
         @endif
-        aria-describedby="{{ $hintId }}{{ $errors->has($name) ? ' '.$errorId : '' }}"
+        aria-describedby="{{ $hintId }}{{ $tagError ? ' '.$errorId : '' }}"
         {{ $attributes->merge(['class' => 'form-input']) }}
     >
 
@@ -42,7 +43,7 @@
         <p class="form-hint">最多 12 个标签，请用逗号分隔。</p>
     </noscript>
 
-    @error($name)
-        <p id="{{ $errorId }}" class="form-error">{{ $message }}</p>
-    @enderror
+    @if ($tagError)
+        <p id="{{ $errorId }}" class="form-error" role="alert">{{ $tagError }}</p>
+    @endif
 </div>

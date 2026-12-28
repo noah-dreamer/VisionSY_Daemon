@@ -73,8 +73,85 @@ class MediaWatermarkTest extends TestCase
     }
 
     /* ------------------------------------------------------------------ */
-    /* 上传与派生                                                          */
+    /* 上传与派生 */
     /* ------------------------------------------------------------------ */
+
+    public function test_logo_keeps_original_black_camera_white_v_and_transparency_while_text_changes(): void
+    {
+        $renderer = app(CornerWatermarkRenderer::class);
+        foreach ([0x111111, 0xFAFAFA] as $background) {
+            $image = imagecreatetruecolor(1000, 1000);
+            imagefill($image, 0, 0, $background);
+            $renderer->apply($image, 'top-left', 'VisionSY');
+
+            // 短边 1000 时，Logo 从 (28, 28) 开始，高 56。取相机右侧、V 内部、透明角落。
+            $this->assertLessThan(20, imagecolorat($image, 66, 55) & 255);
+            $this->assertGreaterThan(235, imagecolorat($image, 44, 46) & 255);
+            $this->assertSame($background, imagecolorat($image, 73, 28));
+            $textPixels = [];
+            for ($x = 90; $x < 300; $x++) {
+                for ($y = 28; $y < 84; $y++) {
+                    $textPixels[] = imagecolorat($image, $x, $y) & 255;
+                }
+            }
+            if ($background === 0x111111) {
+                $this->assertGreaterThan(235, max($textPixels));
+            } else {
+                $this->assertLessThan(20, min($textPixels));
+            }
+        }
+    }
+
+    public function test_refresh_is_opt_in_replaces_all_variants_and_preserves_original_bytes(): void
+    {
+        $resource = $this->upload();
+        $this->regenerate($resource);
+        $paths = app(PathResolverService::class);
+        $original = $paths->resolveOriginalAbsolute($resource);
+        $checksum = hash_file('sha256', $original);
+        $variants = [];
+        foreach (DerivativeVariant::cases() as $variant) {
+            $file = $paths->resolveDerivativeAbsolute($resource, $variant);
+            $variants[$file] = hash_file('sha256', $file);
+            file_put_contents($file, 'stale');
+        }
+        $args = ['--id' => [$resource->id]];
+        $this->artisan('media:refresh-watermarks', $args)->assertSuccessful();
+        foreach ($variants as $file => $hash) {
+            $this->assertSame('stale', file_get_contents($file));
+        }
+        $this->artisan('media:refresh-watermarks', $args + ['--apply' => true])->assertSuccessful();
+        foreach ($variants as $file => $hash) {
+            $this->assertSame($hash, hash_file('sha256', $file));
+        }
+        $this->assertSame($checksum, hash_file('sha256', $original));
+        $this->assertSame([], glob(dirname($file).'/.wm-*'));
+    }
+
+    public function test_refresh_rejects_changed_original_and_unsafe_target_without_replacing_other_variants(): void
+    {
+        $resource = $this->upload();
+        $this->regenerate($resource);
+        $paths = app(PathResolverService::class);
+        $original = $paths->resolveOriginalAbsolute($resource);
+        $checksum = hash_file('sha256', $original);
+        $thumb = $paths->resolveDerivativeAbsolute($resource, DerivativeVariant::Thumb);
+        $png = $paths->resolveDerivativeAbsolute($resource, DerivativeVariant::WatermarkedPng);
+        file_put_contents($thumb, 'stale');
+
+        $args = ['--id' => [$resource->id], '--apply' => true];
+        $resource->update(['checksum_sha256' => str_repeat('0', 64)]);
+        $this->artisan('media:refresh-watermarks', $args)->assertFailed();
+        $this->assertSame('stale', file_get_contents($thumb));
+
+        $resource->update(['checksum_sha256' => $checksum]);
+        unlink($png);
+        symlink($original, $png);
+        $this->artisan('media:refresh-watermarks', $args)->assertFailed();
+        $this->assertTrue(is_link($png));
+        $this->assertSame($checksum, hash_file('sha256', $original));
+        $this->assertSame('stale', file_get_contents($thumb));
+    }
 
     public function test_upload_persists_selected_corner_and_renders_watermark_only_in_that_corner(): void
     {
@@ -146,7 +223,7 @@ class MediaWatermarkTest extends TestCase
     }
 
     /* ------------------------------------------------------------------ */
-    /* 校验与页面                                                          */
+    /* 校验与页面 */
     /* ------------------------------------------------------------------ */
 
     public function test_watermark_validation_rejects_invalid_position_control_characters_and_overlong_text(): void
@@ -200,7 +277,7 @@ class MediaWatermarkTest extends TestCase
     }
 
     /* ------------------------------------------------------------------ */
-    /* Legacy 路径                                                         */
+    /* Legacy 路径 */
     /* ------------------------------------------------------------------ */
 
     public function test_legacy_generate_path_applies_selected_corner(): void
@@ -220,7 +297,7 @@ class MediaWatermarkTest extends TestCase
     }
 
     /* ------------------------------------------------------------------ */
-    /* 工具                                                                */
+    /* 工具 */
     /* ------------------------------------------------------------------ */
 
     /** @param array<string, mixed> $extra */

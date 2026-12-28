@@ -1,0 +1,410 @@
+/* Keep the rest of the site outside the media viewport. */
+body:has(.vs-viewer) {
+    min-height: 0;
+    height: 100dvh;
+    overflow: hidden;
+    background: #101113;
+}
+body:has(.vs-viewer) :is(.vs-top, .vs-dock, .vs-foot) { display: none; }
+body:has(.vs-viewer) #main { padding: 0; }
+
+.vs-viewer {
+    --library-font-sans: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    --library-font-meta: var(--library-font-sans);
+    --library-ink: #fff;
+    --library-ink-soft: #eee;
+    --library-muted: #bdbdbd;
+    --library-action: #fff;
+    --library-action-strong: #fff;
+    --library-line: #ffffff21;
+    --library-line-strong: #ffffff38;
+    --library-focus: #fff;
+    --library-radius: 9px;
+    --edge: clamp(12px, 1.7vw, 30px);
+    --space: clamp(10px, 1.65dvh, 20px);
+    --top: calc(env(safe-area-inset-top) + var(--space));
+    --bottom: calc(env(safe-area-inset-bottom) + var(--space));
+    --left: calc(env(safe-area-inset-left) + var(--edge));
+    --right: calc(env(safe-area-inset-right) + var(--edge));
+    --bar: 50px;
+    --panel: min(360px, 100vw - var(--left) - var(--right));
+    --shift: .32s cubic-bezier(.22,.74,.22,1);
+    --thumb: clamp(44px, 5.4dvh, 60px);
+    --ambient: #17191c;
+    position: fixed;
+    inset: 0;
+    height: 100dvh;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-rows: auto minmax(0, 1fr);
+    align-items: center;
+    row-gap: var(--space);
+    padding: var(--top) env(safe-area-inset-right) var(--bottom) env(safe-area-inset-left);
+    overflow: hidden;
+    background: linear-gradient(165deg, #08090b58, transparent 53%, #08090b73), var(--ambient);
+    transition: background-color .55s ease;
+    color: white;
+    color-scheme: dark;
+    font: 14px/1.5 var(--library-font-sans);
+}
+.vs-viewer :focus-visible { outline: 2px solid white; outline-offset: 2px; }
+.vs-viewer [hidden] { display: none; }
+.viewer-glass {
+    background: #27292b;
+    border: 1px solid #ffffff20;
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .viewer-glass {
+        background: linear-gradient(155deg, #ffffff10, transparent 55%), #ffffff0b;
+        -webkit-backdrop-filter: blur(16px) saturate(115%);
+        backdrop-filter: blur(16px) saturate(115%);
+    }
+    .viewer-glass:is(.viewer-panel, .viewer-menu) { background-color: #1d1f21f7; }
+    .viewer-glass.vs-step { background-color: #17181ab8; }
+}
+
+.viewer-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-inline: var(--edge);
+    min-width: 0;
+}
+.viewer-heading { min-width: 0; }
+.viewer-heading > * { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.viewer-heading h1 { font: 550 16px/1.4 var(--library-font-sans); }
+.viewer-heading p { color: #ffffffb8; font-size: 13px; }
+.viewer-message { margin-right: var(--edge); color: #ffffffbf; font-size: 13px; }
+.viewer-message a { display: inline-flex; align-items: center; min-height: 44px; }
+.viewer-message a:hover, .viewer-error a { text-decoration: underline; text-underline-offset: 3px; }
+.viewer-bar {
+    position: relative;
+    z-index: 2;
+    grid-area: 1 / -2;
+    margin-right: var(--edge);
+    height: var(--bar);
+    display: flex;
+    align-items: center;
+    padding: 0 3px;
+    border-radius: 32px;
+}
+.viewer-icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    flex: none;
+    color: white;
+    list-style: none;
+    cursor: pointer;
+    transition: background-color .18s, scale .2s var(--ease);
+}
+.viewer-icon:active { scale: .92; }
+.viewer-icon::-webkit-details-marker { display: none; }
+.viewer-icon svg {
+    width: 21px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.viewer-icon[aria-pressed="false"] path + path,
+.viewer-icon[aria-pressed="true"] path:first-child { display: none; }
+.viewer-icon:hover, details[open] > .viewer-icon, .viewer-menu > a:hover { background-color: #ffffff22; }
+
+/* The frame and the filmstrip always occupy different rows, even while
+   zooming or fading the controls. No image geometry changes on idle. */
+.viewer-stage {
+    grid-column: 1 / -1;
+    align-self: stretch;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    grid-auto-rows: max-content;
+    align-items: center;
+    row-gap: var(--space);
+    min-height: 0;
+    min-width: 0;
+}
+.vs-viewer .library-stage__frame,
+.vs-viewer .library-lightbox__canvas {
+    overflow: hidden;
+    background: transparent;
+    min-height: 0;
+    padding: 0;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+.vs-viewer .library-stage__frame {
+    position: relative;
+    grid-area: 1 / 1;
+    align-self: stretch;
+    min-width: 0;
+}
+.vs-viewer .library-stage__frame img,
+.vs-viewer .library-lightbox__canvas img {
+    max-width: 100%;
+    max-height: 100%;
+    opacity: 1;
+    object-fit: contain;
+    cursor: zoom-in;
+    transition: opacity .18s, transform .22s ease-out;
+}
+.vs-viewer .is-zoomed img { cursor: grab; }
+.vs-viewer .is-dragging img { cursor: grabbing; transition: none; }
+.vs-viewer .library-stage__placeholder { font-size: 14px; max-width: 70%; overflow-wrap: anywhere; }
+.vs-viewer .library-stage__frame.is-loading img { opacity: 0; }
+/* Keep the thumbnail behind its full preview until the latter has faded in. */
+.vs-viewer .library-stage__frame.has-placeholder::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--placeholder) center/contain no-repeat;
+    opacity: 0;
+    transition: opacity .18s .1s;
+    pointer-events: none;
+}
+.vs-viewer .library-stage__frame.has-placeholder.is-loading::before { opacity: 1; transition: none; }
+.vs-viewer .library-stage__frame.is-loading::after,
+.vs-viewer[aria-busy] .library-stage__frame::after {
+    content: "加载中…";
+    position: absolute;
+    font-size: 13px;
+    padding: 7px 16px;
+    border-radius: 24px;
+    background: #101113c9;
+    animation: viewer-fade .2s .25s backwards;
+}
+@keyframes viewer-fade { from { opacity: 0; } }
+.vs-viewer .vs-step {
+    position: relative;
+    grid-area: 1 / 1;
+    margin-inline: var(--edge);
+    transition: background-color .2s, scale .18s, opacity .25s;
+}
+.vs-step[data-step="-1"] { justify-self: start; }
+.vs-step[data-step="-1"] svg { transform: scaleX(-1); }
+.vs-step[data-step="1"] { justify-self: end; }
+.vs-step.viewer-icon:hover { background-color: #444e; }
+.vs-viewer .vs-strip {
+    grid-area: 2 / 1;
+    justify-self: center;
+    display: flex;
+    gap: 8px;
+    width: max-content;
+    max-width: min(760px, 78%);
+    overflow-x: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    border-radius: 16px;
+    padding: 8px;
+}
+.vs-strip::-webkit-scrollbar { display: none; }
+.vs-strip a {
+    flex: 0 0 calc(var(--thumb) * 1.12);
+    height: var(--thumb);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 7px;
+    font-size: 12px;
+    background: #333;
+    text-align: center;
+    opacity: .65;
+    transition: opacity .2s;
+}
+.vs-strip img { width: 100%; height: 100%; object-fit: cover; min-height: 0; }
+.vs-strip a:is(:hover, :focus-visible, [aria-current]) { opacity: 1; }
+.vs-strip a[aria-current] {
+    flex-basis: calc(var(--thumb) * 1.55);
+    outline: 2px solid white;
+    outline-offset: 2px;
+}
+.vs-viewer :is(.viewer-bar, .viewer-head, .viewer-message, .vs-strip) {
+    transition: translate .32s var(--ease), opacity .22s;
+}
+.vs-viewer.is-idle :is(.viewer-bar, .viewer-head, .viewer-message, .vs-strip, .vs-step) {
+    opacity: 0;
+    pointer-events: none;
+}
+.vs-viewer.is-idle :is(.viewer-bar, .viewer-head, .viewer-message) { translate: 0 -8px; }
+.vs-viewer.is-idle .vs-strip { translate: 0 8px; }
+
+/* The panel and menu are native disclosures and remain available without JS. */
+.viewer-menu, .viewer-panel {
+    position: absolute;
+    top: calc(100% + var(--space));
+    right: 0;
+    max-height: calc(100dvh - var(--top) - var(--bar) - var(--bottom) - var(--space));
+    overflow: auto;
+    overscroll-behavior: contain;
+    border-radius: 20px;
+    scrollbar-width: thin;
+    overflow-wrap: anywhere;
+    transform-origin: top right;
+    transition: opacity .18s, translate var(--shift), scale var(--shift);
+}
+.viewer-menu { z-index: 1; width: min(var(--panel), 230px); padding: 6px; }
+.viewer-menu > a { display: block; padding: 12px 14px; border-radius: 14px; }
+.viewer-menu .library-note { border: 0; background: transparent; font-size: 13px; padding: 12px; }
+.viewer-panel { width: var(--panel); padding: 6px 20px 22px; }
+.viewer-panel-head { display: flex; align-items: center; justify-content: space-between; margin-right: -10px; }
+.viewer-panel-head h2 { font-size: 13px; color: #ccc; }
+.viewer-panel h3 { margin: 10px 0 4px; font-size: 19px; font-weight: 600; overflow-wrap: anywhere; }
+.viewer-format { color: #ccc; font-size: 13px; }
+.viewer-panel .library-detail__facts { gap: 12px; padding-block: 18px; margin-top: 16px; }
+.viewer-panel .library-fact__link { text-decoration-color: #ffffff80; }
+.viewer-panel .library-fact__note { padding: 0; border: 0; }
+.viewer-panel :is(.library-fact__label, .library-fact__note, .library-tag-chips__label,
+    .library-detail__summary-meta, .library-spec dt, .library-spec__file, .library-permission,
+    .library-detail__admin-label, .library-stage__status, .library-stage__diagnostic) {
+    font-size: 12px;
+    letter-spacing: normal;
+}
+.viewer-panel :is(.library-fact__value, .library-spec dd, .library-tag, .library-detail__summary) { font-size: 14px; }
+.viewer-panel .library-detail__description { white-space: pre-wrap; overflow-wrap: anywhere; }
+.viewer-panel .library-detail__group + .library-detail__group { margin-top: 0; }
+.viewer-panel .library-specs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.viewer-panel .library-spec--wide { grid-column: 1/-1; }
+.viewer-panel :is(.library-tag, .library-btn, .library-permission) {
+    background: #ffffff0d;
+    color: #eee;
+    border: 1px solid var(--library-line);
+    border-radius: 16px;
+    padding: 5px 10px;
+}
+.viewer-panel .library-btn { min-height: 42px; padding-inline: 16px; font-size: 14px; border-radius: 22px; }
+.viewer-panel .library-btn--danger { color: #ffb6ae; }
+.viewer-panel :is(.library-tag, .library-btn):hover { background-color: #ffffff20; }
+.vs-viewer .library-lightbox { background: var(--ambient); }
+.vs-viewer .library-lightbox::backdrop { background: #101113; }
+.vs-viewer .library-lightbox__close { border-radius: 50%; }
+.vs-viewer :is(.library-lightbox__title, .library-lightbox__hint) { font-size: 13px; color: #ddd; letter-spacing: normal; }
+.vs-viewer .library-lightbox__panel { padding: var(--top) var(--edge) var(--bottom); }
+
+/* Native disclosures retain keyboard, no-script and screen reader behaviour.
+   Supporting browsers defer hiding the contents until their exit finishes. */
+.viewer-info::details-content, .viewer-download::details-content {
+    transition: content-visibility .2s allow-discrete;
+}
+.viewer-info:not([open]) > .viewer-panel, .viewer-download:not([open]) > .viewer-menu {
+    opacity: 0;
+    translate: 9px -6px;
+    scale: .98;
+    pointer-events: none;
+}
+@starting-style {
+    .viewer-info[open] > .viewer-panel, .viewer-download[open] > .viewer-menu {
+        opacity: 0;
+        translate: 9px -6px;
+        scale: .98;
+    }
+}
+@media (min-width: 780px) {
+    .vs-viewer { --panel: min(360px, 39vw); }
+    .vs-viewer .viewer-stage { transition: margin-right var(--shift); }
+    .vs-viewer:has(.viewer-info[open]) .viewer-stage { margin-right: calc(var(--panel) + var(--edge) + var(--space)); }
+    /* Keep strip dimensions stable so its refraction map stays cached during panel movement. */
+    .vs-viewer .vs-strip { max-width: min(760px, 100vw - var(--panel) - 3 * var(--edge) - var(--space)); }
+    .viewer-info::details-content { transition: content-visibility .32s allow-discrete; }
+    .viewer-info:not([open]) > .viewer-panel { translate: calc(100% + var(--right)) 0; scale: 1; }
+    @starting-style {
+        .viewer-info[open] > .viewer-panel { translate: calc(100% + var(--right)) 0; scale: 1; }
+    }
+}
+@media (max-width: 760px), (max-height: 480px) {
+    .vs-viewer { --edge: 10px; --space: 9px; --thumb: 44px; }
+    .viewer-head { gap: 10px; }
+    .viewer-heading h1 { font-size: 15px; }
+    .viewer-heading p { font-size: 12px; }
+    .vs-viewer .library-lightbox__hint { font-size: 12px; }
+}
+@media (max-width: 680px) {
+    .vs-viewer:has(.viewer-message) { grid-template-rows: auto auto minmax(0, 1fr); }
+    .viewer-message { grid-area: 2 / 1 / 3 / -1; margin-inline: var(--edge); text-align: center; }
+    .viewer-message a { margin-block: -8px; }
+    .vs-viewer .vs-strip { max-width: calc(100% - 2 * var(--edge) - 104px); }
+    .vs-viewer .vs-step { grid-area: 2 / 1; }
+}
+@media (prefers-reduced-transparency: reduce) {
+    .viewer-glass { background: #212121; backdrop-filter: none !important; }
+}
+.supports-refraction .viewer-bar { backdrop-filter: url(#top-lens) blur(5px) saturate(115%); }
+.supports-refraction .vs-viewer .vs-strip { backdrop-filter: url(#dock-lens) blur(5px) saturate(115%); }
+
+/* Grid entry and return share the image name. Only within-strip navigation slides. */
+.vs-viewer .library-stage__frame img { view-transition-class: viewer-photo; }
+@media (prefers-reduced-motion: no-preference) {
+    /* Overlay the two dark backgrounds normally instead of revealing the white
+       document underneath when the browser blends the root snapshots. */
+    :root:active-view-transition-type(viewer-next, viewer-previous)::view-transition-old(root) {
+        animation: none;
+        mix-blend-mode: normal;
+    }
+    :root:active-view-transition-type(viewer-next, viewer-previous)::view-transition-new(root) {
+        animation: viewer-fade .18s linear both;
+        mix-blend-mode: normal;
+    }
+    :root:active-view-transition-type(viewer-next) { --slide: min(11vw, 140px); }
+    :root:active-view-transition-type(viewer-previous) { --slide: max(-11vw, -140px); }
+    :root:active-view-transition-type(viewer-next, viewer-previous)::view-transition-new(.viewer-photo) {
+        animation: viewer-arrive .34s cubic-bezier(.17,.73,.19,1) both;
+    }
+    :root:active-view-transition-type(viewer-next, viewer-previous)::view-transition-old(.viewer-photo) {
+        animation: viewer-leave .23s ease-out both;
+    }
+}
+@keyframes viewer-arrive { from { opacity: 0; transform: translateX(var(--slide)) scale(.985); } }
+@keyframes viewer-leave { to { opacity: 0; transform: translateX(calc(-1 * var(--slide))) scale(.985); } }
+@media (prefers-reduced-motion: reduce) {
+    .vs-viewer, .vs-viewer *, .vs-viewer ::details-content { transition: none !important; }
+    .vs-viewer .library-stage__frame::after { animation: none !important; }
+}
+
+/* Keep the photograph in its own shared layer. Hand off all chrome through
+   a neutral background, with no time at which both sets of labels are visible. */
+@media(prefers-reduced-motion:no-preference){
+    :root:active-view-transition-type(viewer-open,photo-return)::view-transition{background:#141413}
+    :root:active-view-transition-type(viewer-open,photo-return)::view-transition-old(root){
+        animation:outer-exit 110ms ease-out both;mix-blend-mode:normal
+    }
+    :root:active-view-transition-type(viewer-open,photo-return)::view-transition-new(root){
+        animation:outer-enter 190ms 115ms ease-out both;mix-blend-mode:normal
+    }
+    :root:active-view-transition-type(photo-return)::view-transition-new(route-bar),
+    :root:active-view-transition-type(photo-return)::view-transition-new(route-dock){
+        animation:outer-enter 180ms 145ms ease-out both
+    }
+    :root:active-view-transition-type(viewer-open)::view-transition-new(.viewer-photo){
+        animation:outer-enter 180ms 160ms ease both
+    }
+    :root:active-view-transition-type(viewer-open)::view-transition-old(.viewer-photo){
+        animation:outer-exit 165ms 175ms ease both
+    }
+}
+@keyframes outer-exit{to{opacity:0}}
+@keyframes outer-enter{from{opacity:0}}
+[data-pointer-return]:focus-visible{outline:none!important;box-shadow:none!important}
+.home-latest img{view-transition-class:viewer-photo}
+
+/* In short landscape windows reclaim the filmstrip's height for the photo. */
+@media(min-width:681px) and (max-height:480px){
+    .vs-viewer .viewer-stage:has(.vs-strip){grid-template-columns:minmax(0,1fr) 72px}
+    .vs-viewer .vs-strip{
+        grid-area:1/2;flex-direction:column;align-self:stretch;
+        overflow:auto;min-height:0;max-height:100%;max-width:70px;margin-right:8px;
+    }
+    .vs-viewer .vs-strip a{width:46px;flex-basis:44px}
+}
+.viewer-message [data-preview-size] {
+    padding-inline:12px;
+    margin-right:8px;
+    min-height:44px;
+    font-variant-numeric:tabular-nums;
+    color:#fff;
+    text-underline-offset:4px;
+}
+.viewer-message [data-preview-size]:is(:hover,:focus-visible,[aria-pressed=true]){text-decoration:underline}

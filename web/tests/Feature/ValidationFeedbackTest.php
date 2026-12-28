@@ -270,6 +270,7 @@ class ValidationFeedbackTest extends TestCase
             'mime' => 'image/jpeg',
             'size_bytes' => 1,
             'checksum_sha256' => str_repeat('b', 64),
+            'uploaded_by' => $owner->id,
             'storage_dir' => 'validation-feedback',
             'storage_source_id' => $source->id,
             'gallery_id' => $gallery->id,

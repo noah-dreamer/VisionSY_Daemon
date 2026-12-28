@@ -134,7 +134,12 @@ class MediaResourcePolicy
         ], true);
     }
 
-    /** 编辑元数据 / 归档 / 删除（RS: e0 / 资源管理）。 */
+    public function update(User $user, MediaResource $resource): bool
+    {
+        return $user->isActive() && $resource->uploaded_by === $user->id;
+    }
+
+    /** 归档 / 删除（RS: e0 / 资源管理）。 */
     public function manage(User $user, MediaResource $resource): bool
     {
         if ($user->isSystemAdmin()) {

@@ -89,8 +89,9 @@ class UserGroupTest extends TestCase
         $teacher = User::factory()->role(UserRole::WechatEditorTeacher, '张老师')->create(['user_group_id' => $group->id]);
 
         $this->actingAs($teacher)->get(route('media.create'))->assertOk();
-        // 可管理他人上传的素材
-        $this->actingAs($teacher)->get(route('media.edit', $resource))->assertOk();
+        $this->assertTrue($teacher->can("manage", $resource));
+        $this->get(route("media.edit", $resource))->assertForbidden();
+        $this->put(route("media.update", $resource), ["title" => "修改"])->assertForbidden();
     }
 
     /* ---------------- 高级限制 ---------------- */

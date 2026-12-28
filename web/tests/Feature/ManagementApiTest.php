@@ -184,6 +184,7 @@ class ManagementApiTest extends TestCase
         $gallery = MediaGallery::create(['name' => '视频图库', 'storage_source_id' => $source->id, 'relative_path' => 'videos']);
         $resource = MediaResource::create(['title' => '视频', 'original_name' => 'test.mp4', 'original_ext' => 'mp4',
             'type' => 'video', 'mime' => 'video/mp4', 'size_bytes' => 1, 'checksum_sha256' => str_repeat('a', 64),
+            'uploaded_by' => $this->owner->id,
             'storage_dir' => 'management-video-test', 'storage_source_id' => $source->id, 'gallery_id' => $gallery->id,
             'relative_path' => 'test.mp4', 'derivative_status' => 'failed']);
         $this->callApi('POST', 'resources/'.$resource->id.'/retry-derivatives')->assertOk();

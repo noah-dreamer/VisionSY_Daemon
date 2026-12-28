@@ -21,6 +21,7 @@ use App\Http\Controllers\Media\MediaUploadController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
+Route::view('/about', 'about')->name('about');
 
 /* ---------- 访客 ---------- */
 Route::middleware('guest')->group(function () {
